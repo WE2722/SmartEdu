@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: html(content=~{::main}, pageTitle='Edit Course Content')}">
+<main th:fragment="main">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-file-text me-2"></i>Edit Course Content</h2>
+        <a th:href="@{/admin/courses/{id}(id=${course.id})}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to Course
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>
+                            <code th:text="${course.code}"></code>
+                            <span class="ms-2" th:text="${course.title}"></span>
+                        </span>
+                        <span th:class="${course.indexed} ? 'badge bg-info' : 'badge bg-warning text-dark'" 
+                              th:text="${course.indexed} ? 'Indexed' : 'Not Indexed'"></span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/admin/courses/{id}/content(id=${course.id})}" method="post">
+                        <div class="mb-3">
+                            <label for="content" class="form-label">Course Content (for RAG)</label>
+                            <textarea class="form-control font-monospace" id="content" name="content" rows="25"
+                                      placeholder="Enter or paste your course content here. This text will be used by the RAG system to generate relevant quiz questions.&#10;&#10;Structure your content clearly with sections, definitions, and examples for best results."
+                                      th:text="${course.content}"></textarea>
+                            <div class="form-text">
+                                <i class="bi bi-info-circle me-1"></i>
+                                This content will be processed by the RAG system to generate quiz questions. 
+                                Use clear headings, definitions, and explanations.
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center">
+                            <div>
+                                <span class="text-muted" id="charCount">0 characters</span>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a th:href="@{/admin/courses/{id}(id=${course.id})}" class="btn btn-outline-secondary">Cancel</a>
+                                <button type="submit" class="btn btn-primary">
+                                    <i class="bi bi-save me-1"></i>Save Content
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-lightbulb me-2"></i>Content Guidelines
+                </div>
+                <div class="card-body">
+                    <h6>Best Practices</h6>
+                    <ul class="small">
+                        <li>Use clear section headings</li>
+                        <li>Include definitions of key terms</li>
+                        <li>Add examples and explanations</li>
+                        <li>Structure content logically</li>
+                        <li>Avoid very long paragraphs</li>
+                    </ul>
+                    
+                    <hr>
+                    
+                    <h6>Content Structure Example</h6>
+                    <pre class="bg-light p-2 small">## Topic Name
+
+Definition: A clear explanation 
+of the concept.
+
+Key points:
+- Point 1
+- Point 2
+- Point 3
+
+Example: A practical example
+that illustrates the concept.</pre>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-cpu me-2"></i>RAG Processing
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted">
+                        After saving content, it will be processed by the RAG system for indexing.
+                        This enables intelligent quiz question generation based on your course material.
+                    </p>
+                    <div class="alert alert-info small mb-0">
+                        <i class="bi bi-info-circle me-1"></i>
+                        Content changes require re-indexing to take effect in quiz generation.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        // Character counter
+        const contentArea = document.getElementById('content');
+        const charCount = document.getElementById('charCount');
+        
+        function updateCount() {
+            const count = contentArea.value.length;
+            charCount.textContent = count.toLocaleString() + ' characters';
+        }
+        
+        contentArea.addEventListener('input', updateCount);
+        updateCount(); // Initial count
+    </script>
+</main>
+</html>

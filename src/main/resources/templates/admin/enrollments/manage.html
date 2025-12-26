@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: html(content=~{::main}, pageTitle='Course Enrollments')}">
+<main th:fragment="main">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h2><i class="bi bi-people me-2"></i>Course Enrollments</h2>
+            <p class="text-muted mb-0">
+                <code th:text="${course.code}"></code> - <span th:text="${course.title}"></span>
+            </p>
+        </div>
+        <div>
+            <button class="btn btn-primary me-2" data-bs-toggle="modal" data-bs-target="#enrollModal">
+                <i class="bi bi-person-plus me-1"></i>Enroll Students
+            </button>
+            <a th:href="@{/admin/courses/{id}(id=${course.id})}" class="btn btn-outline-secondary">
+                <i class="bi bi-arrow-left me-1"></i>Back to Course
+            </a>
+        </div>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Current Enrollments -->
+            <div class="card">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span><i class="bi bi-people me-2"></i>Enrolled Students (<span th:text="${#lists.size(enrollments)}"></span>)</span>
+                </div>
+                <div class="card-body">
+                    <div th:if="${#lists.isEmpty(enrollments)}" class="text-center text-muted py-4">
+                        <i class="bi bi-person-x fs-1"></i>
+                        <p class="mb-0 mt-2">No students enrolled in this course</p>
+                    </div>
+                    <div th:unless="${#lists.isEmpty(enrollments)}" class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead>
+                                <tr>
+                                    <th>Student</th>
+                                    <th>Status</th>
+                                    <th>Progress</th>
+                                    <th>Enrolled</th>
+                                    <th class="text-end">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="enrollment : ${enrollments}">
+                                    <td>
+                                        <div class="d-flex align-items-center">
+                                            <div class="avatar-circle bg-primary me-2">
+                                                <span th:text="${enrollment.student.firstName.charAt(0)}"></span>
+                                            </div>
+                                            <div>
+                                                <strong th:text="${enrollment.student.fullName}"></strong>
+                                                <div class="text-muted small" th:text="${enrollment.student.email}"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span th:class="${enrollment.status.name() == 'ACTIVE'} ? 'badge bg-success' : 
+                                                        (${enrollment.status.name() == 'COMPLETED'} ? 'badge bg-info' : 'badge bg-secondary')"
+                                              th:text="${enrollment.status}"></span>
+                                    </td>
+                                    <td>
+                                        <div class="progress" style="width: 80px; height: 18px;">
+                                            <div class="progress-bar" role="progressbar" 
+                                                 th:style="'width: ' + (${enrollment.progress} != null ? ${enrollment.progress} : 0) + '%'"
+                                                 th:text="(${enrollment.progress} != null ? ${enrollment.progress} : 0) + '%'"></div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <span th:text="${#temporals.format(enrollment.enrolledAt, 'MMM dd')}"></span>
+                                    </td>
+                                    <td class="text-end">
+                                        <a th:href="@{/admin/enrollments/{id}(id=${enrollment.id})}" class="btn btn-sm btn-outline-primary">
+                                            <i class="bi bi-eye"></i>
+                                        </a>
+                                        <form th:action="@{/admin/enrollments/courses/{courseId}/unenroll(courseId=${course.id})}" 
+                                              method="post" class="d-inline">
+                                            <input type="hidden" name="studentId" th:value="${enrollment.student.id}">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger" 
+                                                    onclick="return confirm('Remove this student from the course?')">
+                                                <i class="bi bi-person-dash"></i>
+                                            </button>
+                                        </form>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Course Stats -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-bar-chart me-2"></i>Enrollment Stats
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Total Enrolled</span>
+                        <span class="badge bg-primary" th:text="${#lists.size(enrollments)}">0</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Active</span>
+                        <span class="badge bg-success" th:text="${activeCount}">0</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span class="text-muted">Completed</span>
+                        <span class="badge bg-info" th:text="${completedCount}">0</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted">Dropped</span>
+                        <span class="badge bg-danger" th:text="${droppedCount}">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bulk Actions -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-lightning me-2"></i>Bulk Actions
+                </div>
+                <div class="card-body">
+                    <form th:action="@{/admin/enrollments/courses/{courseId}/bulk-enroll(courseId=${course.id})}" 
+                          method="post" class="mb-3">
+                        <label class="form-label small">Enroll All Students</label>
+                        <button type="submit" class="btn btn-outline-primary w-100" 
+                                onclick="return confirm('Enroll all students without any enrollment in this course?')">
+                            <i class="bi bi-people-fill me-1"></i>Enroll All
+                        </button>
+                    </form>
+                    <form th:action="@{/admin/enrollments/courses/{courseId}/complete-all(courseId=${course.id})}" 
+                          method="post">
+                        <label class="form-label small">Mark All as Completed</label>
+                        <button type="submit" class="btn btn-outline-success w-100"
+                                onclick="return confirm('Mark all active enrollments as completed?')">
+                            <i class="bi bi-check-all me-1"></i>Complete All
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Enroll Modal -->
+    <div class="modal fade" id="enrollModal" tabindex="-1">
+        <div class="modal-dialog modal-lg">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="bi bi-person-plus me-2"></i>Enroll Students</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <form th:action="@{/admin/enrollments/courses/{courseId}/enroll(courseId=${course.id})}" method="post">
+                    <div class="modal-body">
+                        <div th:if="${#lists.isEmpty(availableStudents)}" class="text-center text-muted py-4">
+                            <i class="bi bi-check-circle fs-1"></i>
+                            <p class="mb-0 mt-2">All students are already enrolled!</p>
+                        </div>
+                        <div th:unless="${#lists.isEmpty(availableStudents)}">
+                            <p class="text-muted mb-3">Select students to enroll in this course:</p>
+                            <div class="list-group" style="max-height: 400px; overflow-y: auto;">
+                                <label th:each="student : ${availableStudents}" class="list-group-item list-group-item-action">
+                                    <div class="d-flex align-items-center">
+                                        <input type="checkbox" name="studentIds" th:value="${student.id}" class="form-check-input me-3">
+                                        <div class="avatar-circle bg-primary me-2" style="width: 35px; height: 35px; font-size: 0.9rem;">
+                                            <span th:text="${student.firstName.charAt(0)}"></span>
+                                        </div>
+                                        <div class="flex-grow-1">
+                                            <strong th:text="${student.fullName}"></strong>
+                                            <div class="text-muted small" th:text="${student.email}"></div>
+                                        </div>
+                                    </div>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer" th:unless="${#lists.isEmpty(availableStudents)}">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="bi bi-person-plus me-1"></i>Enroll Selected
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .avatar-circle {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</main>
+</html>

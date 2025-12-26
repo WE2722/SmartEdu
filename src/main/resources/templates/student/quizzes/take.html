@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: html(content=~{::main}, pageTitle='Take Quiz')}">
+<main th:fragment="main">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a th:href="@{/student/quizzes}">My Quizzes</a></li>
+                    <li class="breadcrumb-item active" th:text="${quiz.title}"></li>
+                </ol>
+            </nav>
+            <h2 class="mb-0 mt-2" th:text="${quiz.title}"></h2>
+        </div>
+        <div class="text-end">
+            <span th:class="'badge fs-6 ' + (${quiz.difficulty.name() == 'EASY'} ? 'bg-success' : 
+                          (${quiz.difficulty.name() == 'MEDIUM'} ? 'bg-warning text-dark' : 'bg-danger'))"
+                  th:text="${quiz.difficulty}"></span>
+            <div class="text-muted small mt-1">
+                <i class="bi bi-clock me-1"></i>
+                <span th:if="${quiz.timeLimit}" th:text="${quiz.timeLimit} + ' minutes'">No time limit</span>
+                <span th:unless="${quiz.timeLimit}">No time limit</span>
+            </div>
+        </div>
+    </div>
+
+    <form th:action="@{/student/quizzes/submit/{id}(id=${attempt.id})}" method="post" id="quizForm">
+        <div class="row">
+            <div class="col-md-8">
+                <!-- Questions -->
+                <div th:each="question, iterStat : ${questions}" class="card mb-4">
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <span>
+                            <strong>Question <span th:text="${iterStat.count}"></span></strong>
+                            of <span th:text="${#lists.size(questions)}"></span>
+                        </span>
+                        <span class="badge bg-secondary" th:text="${question.points} + ' point(s)'"></span>
+                    </div>
+                    <div class="card-body">
+                        <p class="fs-5 mb-4" th:text="${question.questionText}"></p>
+                        
+                        <div class="list-group">
+                            <label th:each="option, optStat : ${question.options}" 
+                                   class="list-group-item list-group-item-action d-flex align-items-center">
+                                <input type="radio" class="form-check-input me-3" 
+                                       th:name="'answer_' + ${question.id}" 
+                                       th:value="${optStat.index}"
+                                       th:id="'q' + ${question.id} + '_' + ${optStat.index}">
+                                <span th:text="${option}"></span>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-4">
+                <!-- Quiz Info Panel -->
+                <div class="card sticky-top" style="top: 20px;">
+                    <div class="card-header">
+                        <i class="bi bi-info-circle me-2"></i>Quiz Information
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between text-muted small mb-1">
+                                <span>Course</span>
+                                <code th:text="${quiz.course.code}"></code>
+                            </div>
+                            <div class="d-flex justify-content-between text-muted small mb-1">
+                                <span>Questions</span>
+                                <span th:text="${#lists.size(questions)}"></span>
+                            </div>
+                            <div class="d-flex justify-content-between text-muted small mb-1">
+                                <span>Passing Score</span>
+                                <span th:text="${quiz.passingScore} + '/' + ${#lists.size(questions)}"></span>
+                            </div>
+                        </div>
+
+                        <!-- Progress -->
+                        <div class="mb-3">
+                            <label class="form-label small text-muted">Progress</label>
+                            <div class="progress" style="height: 10px;">
+                                <div class="progress-bar" role="progressbar" id="progressBar" style="width: 0%"></div>
+                            </div>
+                            <div class="text-center small text-muted mt-1">
+                                <span id="answeredCount">0</span> / <span th:text="${#lists.size(questions)}"></span> answered
+                            </div>
+                        </div>
+
+                        <hr>
+
+                        <button type="submit" class="btn btn-primary w-100" id="submitBtn">
+                            <i class="bi bi-check-lg me-1"></i>Submit Quiz
+                        </button>
+                        
+                        <a th:href="@{/student/quizzes}" class="btn btn-outline-secondary w-100 mt-2"
+                           onclick="return confirm('Are you sure you want to abandon this quiz? Your progress will be lost.')">
+                            <i class="bi bi-x-lg me-1"></i>Abandon
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </form>
+
+    <script th:inline="javascript">
+        const totalQuestions = /*[[${#lists.size(questions)}]]*/ 0;
+        
+        function updateProgress() {
+            const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+            const percentage = (answered / totalQuestions) * 100;
+            document.getElementById('progressBar').style.width = percentage + '%';
+            document.getElementById('answeredCount').textContent = answered;
+        }
+        
+        document.querySelectorAll('input[type="radio"]').forEach(radio => {
+            radio.addEventListener('change', updateProgress);
+        });
+        
+        document.getElementById('quizForm').addEventListener('submit', function(e) {
+            const answered = document.querySelectorAll('input[type="radio"]:checked').length;
+            if (answered < totalQuestions) {
+                if (!confirm('You have ' + (totalQuestions - answered) + ' unanswered question(s). Submit anyway?')) {
+                    e.preventDefault();
+                }
+            }
+        });
+    </script>
+</main>
+</html>

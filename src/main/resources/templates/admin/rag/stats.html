@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: html(content=~{::main}, pageTitle='Index Statistics')}">
+<main th:fragment="main">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/admin/rag}">RAG Management</a></li>
+            <li class="breadcrumb-item active" th:text="${course.code}"></li>
+        </ol>
+    </nav>
+
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <code class="fs-4" th:text="${course.code}"></code>
+            <h2 th:text="${course.title}"></h2>
+        </div>
+        <div>
+            <form th:action="@{/admin/rag/reindex/{id}(id=${course.id})}" method="post" class="d-inline">
+                <button type="submit" class="btn btn-warning">
+                    <i class="bi bi-arrow-repeat me-1"></i>Re-index
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row g-4 mb-4">
+        <div class="col-md-3">
+            <div class="card text-center h-100 border-primary">
+                <div class="card-body">
+                    <i class="bi bi-file-text text-primary fs-1"></i>
+                    <h2 class="mt-2 mb-0" th:text="${stats.totalChunks}">0</h2>
+                    <p class="text-muted mb-0">Total Chunks</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center h-100 border-success">
+                <div class="card-body">
+                    <i class="bi bi-vector-pen text-success fs-1"></i>
+                    <h2 class="mt-2 mb-0" th:text="${stats.chunksWithEmbeddings}">0</h2>
+                    <p class="text-muted mb-0">With Embeddings</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center h-100 border-info">
+                <div class="card-body">
+                    <i class="bi bi-hash text-info fs-1"></i>
+                    <h2 class="mt-2 mb-0" th:text="${stats.totalTokens}">0</h2>
+                    <p class="text-muted mb-0">Est. Tokens</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center h-100 border-warning">
+                <div class="card-body">
+                    <i class="bi bi-bookmark text-warning fs-1"></i>
+                    <h2 class="mt-2 mb-0" th:text="${stats.sections != null} ? ${#lists.size(stats.sections)} : 0">0</h2>
+                    <p class="text-muted mb-0">Sections</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Embedding Coverage -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <i class="bi bi-pie-chart me-2"></i>Embedding Coverage
+        </div>
+        <div class="card-body">
+            <div class="progress" style="height: 30px;">
+                <div class="progress-bar bg-success" role="progressbar" 
+                     th:style="'width: ' + (${stats.totalChunks > 0} ? ${stats.chunksWithEmbeddings * 100 / stats.totalChunks} : 0) + '%'"
+                     th:text="${stats.totalChunks > 0} ? ${#numbers.formatDecimal(stats.chunksWithEmbeddings * 100.0 / stats.totalChunks, 0, 1)} + '%' : '0%'">
+                </div>
+            </div>
+            <p class="text-muted mt-2 mb-0">
+                <span th:text="${stats.chunksWithEmbeddings}"></span> of <span th:text="${stats.totalChunks}"></span> chunks have vector embeddings
+            </p>
+        </div>
+    </div>
+
+    <!-- Sections -->
+    <div class="card">
+        <div class="card-header">
+            <i class="bi bi-list-nested me-2"></i>Detected Sections
+        </div>
+        <div class="card-body">
+            <div th:if="${stats.sections == null || #lists.isEmpty(stats.sections)}" class="text-muted">
+                No sections detected (content was not chunked by sections)
+            </div>
+            <div th:unless="${stats.sections == null || #lists.isEmpty(stats.sections)}">
+                <div class="row">
+                    <div th:each="section : ${stats.sections}" class="col-md-4 mb-2">
+                        <div class="d-flex align-items-center">
+                            <i class="bi bi-bookmark-fill text-primary me-2"></i>
+                            <span th:text="${section}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <a th:href="@{/admin/rag}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to RAG Management
+        </a>
+    </div>
+</main>
+</html>

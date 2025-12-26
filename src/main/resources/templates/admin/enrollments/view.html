@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: html(content=~{::main}, pageTitle='Enrollment Details')}">
+<main th:fragment="main">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="bi bi-person-badge me-2"></i>Enrollment Details</h2>
+        <a th:href="@{/admin/enrollments}" class="btn btn-outline-secondary">
+            <i class="bi bi-arrow-left me-1"></i>Back to List
+        </a>
+    </div>
+
+    <div class="row">
+        <div class="col-md-8">
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-info-circle me-2"></i>Enrollment Information
+                </div>
+                <div class="card-body">
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h6 class="text-muted mb-2">Student</h6>
+                            <div class="d-flex align-items-center">
+                                <div class="avatar-circle bg-primary me-3" style="width: 50px; height: 50px; font-size: 1.2rem;">
+                                    <span th:text="${enrollment.student.firstName.charAt(0)}"></span>
+                                </div>
+                                <div>
+                                    <h5 class="mb-0" th:text="${enrollment.student.fullName}"></h5>
+                                    <div class="text-muted" th:text="'@' + ${enrollment.student.username}"></div>
+                                    <a th:href="'mailto:' + ${enrollment.student.email}" class="small" th:text="${enrollment.student.email}"></a>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="text-muted mb-2">Course</h6>
+                            <h5 class="mb-0">
+                                <code th:text="${enrollment.course.code}"></code>
+                                <span class="ms-1" th:text="${enrollment.course.title}"></span>
+                            </h5>
+                            <div class="text-muted small mt-1" th:text="${enrollment.course.description}"></div>
+                        </div>
+                    </div>
+
+                    <hr>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <h6 class="text-muted mb-1">Status</h6>
+                            <span th:class="${enrollment.status.name() == 'ACTIVE'} ? 'badge bg-success fs-6' : 
+                                            (${enrollment.status.name() == 'COMPLETED'} ? 'badge bg-info fs-6' : 
+                                            (${enrollment.status.name() == 'DROPPED'} ? 'badge bg-danger fs-6' : 'badge bg-secondary fs-6'))"
+                                  th:text="${enrollment.status}"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <h6 class="text-muted mb-1">Progress</h6>
+                            <div class="d-flex align-items-center">
+                                <div class="progress flex-grow-1" style="height: 25px;">
+                                    <div class="progress-bar" role="progressbar" 
+                                         th:style="'width: ' + (${enrollment.progress} != null ? ${enrollment.progress} : 0) + '%'"
+                                         th:text="(${enrollment.progress} != null ? ${enrollment.progress} : 0) + '%'"></div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <h6 class="text-muted mb-1">Grade</h6>
+                            <span th:if="${enrollment.grade != null}" th:text="${enrollment.grade}" class="fs-5 fw-bold"></span>
+                            <span th:unless="${enrollment.grade != null}" class="text-muted">Not graded</span>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-4 mb-3">
+                            <h6 class="text-muted mb-1">Enrolled At</h6>
+                            <span th:text="${#temporals.format(enrollment.enrolledAt, 'MMMM dd, yyyy HH:mm')}"></span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <h6 class="text-muted mb-1">Completed At</h6>
+                            <span th:if="${enrollment.completedAt != null}" 
+                                  th:text="${#temporals.format(enrollment.completedAt, 'MMMM dd, yyyy HH:mm')}"></span>
+                            <span th:unless="${enrollment.completedAt != null}" class="text-muted">Not completed</span>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <h6 class="text-muted mb-1">Last Activity</h6>
+                            <span th:text="${enrollment.updatedAt != null} ? ${#temporals.format(enrollment.updatedAt, 'MMM dd, yyyy')} : 'None'"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Attempts -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-question-circle me-2"></i>Quiz Attempts
+                </div>
+                <div class="card-body">
+                    <div th:if="${#lists.isEmpty(quizAttempts)}" class="text-center text-muted py-4">
+                        <i class="bi bi-clipboard-x fs-1"></i>
+                        <p class="mb-0 mt-2">No quiz attempts yet</p>
+                    </div>
+                    <div th:unless="${#lists.isEmpty(quizAttempts)}" class="table-responsive">
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Quiz</th>
+                                    <th>Score</th>
+                                    <th>Status</th>
+                                    <th>Date</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="attempt : ${quizAttempts}">
+                                    <td th:text="${attempt.quiz.title}"></td>
+                                    <td>
+                                        <span th:if="${attempt.score != null}" 
+                                              th:text="${attempt.score} + '/' + ${attempt.maxScore}"></span>
+                                        <span th:unless="${attempt.score != null}" class="text-muted">-</span>
+                                    </td>
+                                    <td>
+                                        <span th:class="${attempt.status.name() == 'COMPLETED'} ? 'badge bg-success' : 'badge bg-warning'"
+                                              th:text="${attempt.status}"></span>
+                                    </td>
+                                    <td th:text="${#temporals.format(attempt.startedAt, 'MMM dd, yyyy')}"></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Quick Actions -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-gear me-2"></i>Quick Actions
+                </div>
+                <div class="card-body">
+                    <div class="mb-3">
+                        <label class="form-label">Change Status</label>
+                        <form th:action="@{/admin/enrollments/{id}/status(id=${enrollment.id})}" method="post">
+                            <div class="input-group">
+                                <select class="form-select" name="status">
+                                    <option th:each="s : ${statuses}" th:value="${s.name()}" th:text="${s.name()}"
+                                            th:selected="${enrollment.status == s}"></option>
+                                </select>
+                                <button type="submit" class="btn btn-outline-primary">Update</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <hr>
+
+                    <div class="mb-3">
+                        <label class="form-label">Update Progress</label>
+                        <form th:action="@{/admin/enrollments/{id}/progress(id=${enrollment.id})}" method="post">
+                            <div class="input-group">
+                                <input type="number" class="form-control" name="progress" min="0" max="100"
+                                       th:value="${enrollment.progress}">
+                                <span class="input-group-text">%</span>
+                                <button type="submit" class="btn btn-outline-primary">Update</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <hr>
+
+                    <button type="button" class="btn btn-danger w-100" data-bs-toggle="modal" data-bs-target="#deleteModal">
+                        <i class="bi bi-trash me-1"></i>Remove Enrollment
+                    </button>
+                </div>
+            </div>
+
+            <!-- Student Info -->
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-person me-2"></i>Student Quick View
+                </div>
+                <div class="card-body">
+                    <a th:href="@{/admin/users/{id}(id=${enrollment.student.id})}" class="btn btn-outline-primary w-100 mb-2">
+                        <i class="bi bi-person me-1"></i>View Full Profile
+                    </a>
+                    <div class="text-muted small mt-2">
+                        <div class="d-flex justify-content-between mb-1">
+                            <span>Account Status:</span>
+                            <span th:class="${enrollment.student.enabled} ? 'text-success' : 'text-danger'"
+                                  th:text="${enrollment.student.enabled} ? 'Active' : 'Disabled'"></span>
+                        </div>
+                        <div class="d-flex justify-content-between">
+                            <span>Member Since:</span>
+                            <span th:text="${#temporals.format(enrollment.student.createdAt, 'MMM yyyy')}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Modal -->
+    <div class="modal fade" id="deleteModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Confirm Removal</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    Are you sure you want to remove <strong th:text="${enrollment.student.fullName}"></strong> 
+                    from <strong th:text="${enrollment.course.title}"></strong>?
+                    <div class="alert alert-warning mt-3 mb-0">
+                        <i class="bi bi-exclamation-triangle me-1"></i>
+                        This will also delete all associated quiz attempts.
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <form th:action="@{/admin/enrollments/{id}/delete(id=${enrollment.id})}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-danger">Remove</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <style>
+        .avatar-circle {
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+    </style>
+</main>
+</html>

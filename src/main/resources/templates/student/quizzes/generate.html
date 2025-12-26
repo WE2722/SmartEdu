@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: html(content=~{::main}, pageTitle='Generate Quiz')}">
+<main th:fragment="main">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb">
+            <li class="breadcrumb-item"><a th:href="@{/student/quizzes}">My Quizzes</a></li>
+            <li class="breadcrumb-item"><a th:href="@{/student/courses/{id}(id=${course.id})}" th:text="${course.code}"></a></li>
+            <li class="breadcrumb-item active">Generate Quiz</li>
+        </ol>
+    </nav>
+
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header">
+                    <i class="bi bi-cpu me-2"></i>Generate AI-Powered Quiz
+                </div>
+                <div class="card-body">
+                    <div class="text-center mb-4">
+                        <code class="fs-4" th:text="${course.code}"></code>
+                        <h4 th:text="${course.title}"></h4>
+                        <p class="text-muted">The AI will generate personalized questions based on your learning progress</p>
+                    </div>
+
+                    <form th:action="@{/student/quizzes/generate/{id}(id=${course.id})}" method="post" id="quizForm">
+                        <!-- Topic Selection -->
+                        <div class="mb-4">
+                            <label for="topic" class="form-label fw-bold">Topic (Optional)</label>
+                            <input type="text" class="form-control" id="topic" name="topic"
+                                   th:placeholder="${course.title}"
+                                   th:value="${course.title}">
+                            <div class="form-text">
+                                Specify a topic to focus the quiz, or leave default for general course content.
+                            </div>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <label class="form-label fw-bold">Difficulty Level</label>
+                            <div class="alert alert-info small mb-2">
+                                <i class="bi bi-info-circle me-1"></i>
+                                Your current recommended level: 
+                                <strong th:text="${currentDifficulty != null} ? ${currentDifficulty} : 'MEDIUM'"></strong>
+                            </div>
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <input type="radio" class="btn-check" name="difficulty" id="easy" value="EASY">
+                                    <label class="btn btn-outline-success w-100 py-3" for="easy">
+                                        <i class="bi bi-emoji-smile d-block fs-3 mb-2"></i>
+                                        <strong>Easy</strong>
+                                        <div class="small">Basic concepts</div>
+                                    </label>
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="radio" class="btn-check" name="difficulty" id="medium" value="MEDIUM" checked>
+                                    <label class="btn btn-outline-warning w-100 py-3" for="medium">
+                                        <i class="bi bi-emoji-neutral d-block fs-3 mb-2"></i>
+                                        <strong>Medium</strong>
+                                        <div class="small">Intermediate level</div>
+                                    </label>
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="radio" class="btn-check" name="difficulty" id="hard" value="HARD">
+                                    <label class="btn btn-outline-danger w-100 py-3" for="hard">
+                                        <i class="bi bi-emoji-frown d-block fs-3 mb-2"></i>
+                                        <strong>Hard</strong>
+                                        <div class="small">Advanced topics</div>
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="mb-4">
+                            <label for="questionCount" class="form-label fw-bold">Number of Questions</label>
+                            <select class="form-select" id="questionCount" name="questionCount">
+                                <option value="3">3 questions (Quick Quiz)</option>
+                                <option value="5" selected>5 questions (Standard)</option>
+                                <option value="10">10 questions (Comprehensive)</option>
+                            </select>
+                        </div>
+
+                        <div class="alert alert-light border">
+                            <h6><i class="bi bi-lightbulb me-2"></i>How it works</h6>
+                            <ol class="mb-0 small">
+                                <li>The AI analyzes the course content using RAG technology</li>
+                                <li>Questions are generated based on your selected difficulty</li>
+                                <li>Your performance helps adapt future quiz difficulty</li>
+                                <li>Detailed feedback is provided after completion</li>
+                            </ol>
+                        </div>
+
+                        <hr>
+
+                        <div class="d-flex justify-content-between">
+                            <a th:href="@{/student/courses/{id}(id=${course.id})}" class="btn btn-outline-secondary">
+                                <i class="bi bi-arrow-left me-1"></i>Cancel
+                            </a>
+                            <div>
+                                <button type="button" class="btn btn-outline-primary me-2" onclick="generateAsync()">
+                                    <i class="bi bi-hourglass-split me-1"></i>Background
+                                </button>
+                                <button type="submit" class="btn btn-primary btn-lg">
+                                    <i class="bi bi-cpu me-1"></i>Generate Quiz
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                    
+                    <!-- Generation Progress (hidden by default) -->
+                    <div class="text-center py-5 d-none" id="progressCard">
+                        <div class="spinner-border text-primary mb-3" role="status">
+                            <span class="visually-hidden">Generating...</span>
+                        </div>
+                        <h5 class="mb-2">Generating Your AI Quiz</h5>
+                        <p class="text-muted mb-3" id="progressMessage">
+                            Retrieving relevant content from course materials...
+                        </p>
+                        <div class="progress mb-3" style="height: 6px;">
+                            <div class="progress-bar progress-bar-striped progress-bar-animated" 
+                                 role="progressbar" style="width: 100%"></div>
+                        </div>
+                        <small class="text-muted">This may take a few moments...</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script th:inline="javascript">
+        const courseId = /*[[${course.id}]]*/ 1;
+        let pollInterval = null;
+        
+        function generateAsync() {
+            const form = document.getElementById('quizForm');
+            const formData = new FormData(form);
+            
+            form.classList.add('d-none');
+            document.getElementById('progressCard').classList.remove('d-none');
+            
+            const params = new URLSearchParams();
+            params.append('difficulty', formData.get('difficulty') || 'MEDIUM');
+            params.append('questionCount', formData.get('questionCount') || '5');
+            if (formData.get('topic')) {
+                params.append('topic', formData.get('topic'));
+            }
+            
+            fetch(`/student/quizzes/generate/${courseId}/async?${params.toString()}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.trackingId) {
+                    pollStatus(data.trackingId);
+                } else {
+                    showError('Failed to start quiz generation');
+                }
+            })
+            .catch(error => showError('Error: ' + error.message));
+        }
+        
+        function pollStatus(trackingId) {
+            pollInterval = setInterval(() => {
+                fetch(`/student/quizzes/generate/status/${trackingId}`)
+                .then(response => response.json())
+                .then(data => {
+                    document.getElementById('progressMessage').textContent = data.message;
+                    
+                    if (data.status === 'COMPLETED') {
+                        clearInterval(pollInterval);
+                        window.location.href = `/student/quizzes/take/${data.quizId}`;
+                    } else if (data.status === 'FAILED' || data.status === 'NOT_FOUND') {
+                        clearInterval(pollInterval);
+                        showError(data.message);
+                    }
+                })
+                .catch(error => {
+                    clearInterval(pollInterval);
+                    showError('Error: ' + error.message);
+                });
+            }, 2000);
+        }
+        
+        function showError(message) {
+            document.getElementById('progressCard').classList.add('d-none');
+            document.getElementById('quizForm').classList.remove('d-none');
+            alert(message);
+        }
+    </script>
+</main>
+</html>

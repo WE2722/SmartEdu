@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Progress - SmartEdu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8fafc; }
+        .navbar { background: linear-gradient(135deg, #4f46e5, #7c3aed); }
+        .sidebar { min-height: calc(100vh - 56px); background-color: #1e293b; }
+        .sidebar .nav-link { color: #94a3b8; padding: 0.75rem 1rem; border-radius: 0.375rem; margin: 0.125rem 0.5rem; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { color: #fff; background-color: rgba(255, 255, 255, 0.1); }
+        .card { border: none; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1); border-radius: 0.5rem; }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark">
+        <div class="container-fluid">
+            <a class="navbar-brand" th:href="@{/}"><i class="bi bi-mortarboard-fill me-2"></i>SmartEdu</a>
+            <ul class="navbar-nav ms-auto">
+                <li class="nav-item"><span class="nav-link" sec:authentication="name">User</span></li>
+                <li class="nav-item">
+                    <form th:action="@{/logout}" method="post" class="d-inline">
+                        <button type="submit" class="btn btn-link nav-link"><i class="bi bi-box-arrow-right me-1"></i>Logout</button>
+                    </form>
+                </li>
+            </ul>
+        </div>
+    </nav>
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-2 px-0 sidebar">
+                <nav class="nav flex-column pt-3">
+                    <h6 class="px-3 text-muted text-uppercase small mb-2">Learning</h6>
+                    <a class="nav-link" th:href="@{/student/dashboard}"><i class="bi bi-house me-1"></i> Dashboard</a>
+                    <a class="nav-link" th:href="@{/student/courses}"><i class="bi bi-journal-bookmark me-1"></i> My Courses</a>
+                    <a class="nav-link" th:href="@{/student/quizzes}"><i class="bi bi-question-circle me-1"></i> My Quizzes</a>
+                    <a class="nav-link active" th:href="@{/student/progress}"><i class="bi bi-graph-up me-1"></i> Progress</a>
+                </nav>
+            </div>
+            <main class="col-md-10 p-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="bi bi-graph-up me-2"></i>My Progress</h2>
+                </div>
+
+                <!-- Overall Stats -->
+                <div class="row g-4 mb-4">
+                    <div class="col-md-3">
+                        <div class="card text-center h-100">
+                            <div class="card-body">
+                                <i class="bi bi-journal-bookmark text-primary fs-1"></i>
+                                <h2 class="mt-2 mb-0" th:text="${enrolledCoursesCount} ?: 0">0</h2>
+                                <p class="text-muted mb-0">Enrolled Courses</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center h-100">
+                            <div class="card-body">
+                                <i class="bi bi-check-circle text-success fs-1"></i>
+                                <h2 class="mt-2 mb-0" th:text="${completedQuizzesCount} ?: 0">0</h2>
+                                <p class="text-muted mb-0">Quizzes Completed</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center h-100">
+                            <div class="card-body">
+                                <i class="bi bi-percent text-info fs-1"></i>
+                                <h2 class="mt-2 mb-0">
+                                    <span th:if="${averageScore != null}" th:text="${#numbers.formatDecimal(averageScore, 0, 0)} + '%'">0%</span>
+                                    <span th:unless="${averageScore != null}">N/A</span>
+                                </h2>
+                                <p class="text-muted mb-0">Average Score</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="card text-center h-100">
+                            <div class="card-body">
+                                <i class="bi bi-trophy text-warning fs-1"></i>
+                                <h2 class="mt-2 mb-0">
+                                    <span th:if="${passRate != null}" th:text="${#numbers.formatDecimal(passRate, 0, 0)} + '%'">0%</span>
+                                    <span th:unless="${passRate != null}">N/A</span>
+                                </h2>
+                                <p class="text-muted mb-0">Pass Rate</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Course Progress List -->
+                <div class="card">
+                    <div class="card-header">
+                        <i class="bi bi-book me-2"></i>Progress by Course
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${courseProgress == null or #lists.isEmpty(courseProgress)}" class="text-center text-muted py-4">
+                            <i class="bi bi-clipboard-x fs-1"></i>
+                            <p class="mb-0 mt-2">No courses enrolled yet</p>
+                            <a th:href="@{/student/courses/browse}" class="btn btn-primary mt-3">Browse Courses</a>
+                        </div>
+                        <div th:if="${courseProgress != null and !#lists.isEmpty(courseProgress)}">
+                            <div th:each="progress : ${courseProgress}" class="border-bottom py-3">
+                                <div class="row align-items-center">
+                                    <div class="col-md-4">
+                                        <code th:text="${progress.course.code}"></code>
+                                        <h6 class="mb-0" th:text="${progress.course.title}"></h6>
+                                    </div>
+                                    <div class="col-md-5">
+                                        <div class="row text-center">
+                                            <div class="col">
+                                                <div class="text-muted small">Quizzes</div>
+                                                <strong th:text="${progress.quizzesTaken} ?: 0">0</strong>
+                                            </div>
+                                            <div class="col">
+                                                <div class="text-muted small">Avg Score</div>
+                                                <strong th:text="${progress.averageScore != null} ? ${#numbers.formatDecimal(progress.averageScore, 0, 0)} + '%' : '-'">-</strong>
+                                            </div>
+                                            <div class="col">
+                                                <div class="text-muted small">Pass Rate</div>
+                                                <strong th:text="${progress.passRate != null} ? ${#numbers.formatDecimal(progress.passRate, 0, 0)} + '%' : '-'">-</strong>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-3 text-end">
+                                        <a th:href="@{/student/quizzes/generate/{id}(id=${progress.course.id})}" 
+                                           class="btn btn-sm btn-primary">
+                                            <i class="bi bi-cpu"></i> Quiz
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Activity -->
+                <div class="card mt-4">
+                    <div class="card-header">
+                        <i class="bi bi-clock-history me-2"></i>Recent Activity
+                    </div>
+                    <div class="card-body">
+                        <div th:if="${recentAttempts == null or #lists.isEmpty(recentAttempts)}" class="text-center text-muted py-4">
+                            <p class="mb-0">No recent activity</p>
+                        </div>
+                        <div th:if="${recentAttempts != null and !#lists.isEmpty(recentAttempts)}" class="list-group list-group-flush">
+                            <div th:each="attempt : ${recentAttempts}" class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span th:if="${attempt.score >= attempt.quiz.passingScore}" class="text-success me-2">
+                                        <i class="bi bi-check-circle-fill"></i>
+                                    </span>
+                                    <span th:unless="${attempt.score >= attempt.quiz.passingScore}" class="text-danger me-2">
+                                        <i class="bi bi-x-circle-fill"></i>
+                                    </span>
+                                    <strong th:text="${attempt.quiz.title}"></strong>
+                                    <code class="ms-2" th:text="${attempt.quiz.course.code}"></code>
+                                </div>
+                                <span class="badge bg-secondary" th:text="${attempt.score} + '/' + ${attempt.maxScore}"></span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

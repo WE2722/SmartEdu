@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Course Management - SmartEdu Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        .sidebar {
+            min-height: 100vh;
+            background: linear-gradient(135deg, #1e3c72 0%, #2a5298 100%);
+        }
+        .sidebar .nav-link {
+            color: rgba(255,255,255,0.8);
+            padding: 12px 20px;
+            margin: 4px 12px;
+            border-radius: 8px;
+        }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active {
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container-fluid">
+        <div class="row">
+            <!-- Sidebar -->
+            <nav class="col-md-3 col-lg-2 d-md-block sidebar collapse py-3">
+                <div class="text-center mb-4">
+                    <h4 class="text-white"><i class="bi bi-mortarboard-fill me-2"></i>SmartEdu</h4>
+                    <small class="text-white-50">Admin Panel</small>
+                </div>
+                <ul class="nav flex-column">
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/dashboard}"><i class="bi bi-speedometer2 me-2"></i>Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/users}"><i class="bi bi-people me-2"></i>Users</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link active" th:href="@{/admin/courses}"><i class="bi bi-book me-2"></i>Courses</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/enrollments}"><i class="bi bi-person-plus me-2"></i>Enrollments</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" th:href="@{/admin/rag}"><i class="bi bi-robot me-2"></i>RAG System</a>
+                    </li>
+                    <li class="nav-item mt-4">
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit" class="nav-link border-0 bg-transparent w-100 text-start">
+                                <i class="bi bi-box-arrow-left me-2"></i>Logout
+                            </button>
+                        </form>
+                    </li>
+                </ul>
+            </nav>
+
+            <!-- Main Content -->
+            <main class="col-md-9 ms-sm-auto col-lg-10 px-md-4 py-4">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h2><i class="bi bi-book me-2"></i>Course Management</h2>
+                    <a th:href="@{/admin/courses/new}" class="btn btn-primary">
+                        <i class="bi bi-plus-lg me-1"></i>Add Course
+                    </a>
+                </div>
+
+                <!-- Stats Cards -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="card bg-primary text-white">
+                            <div class="card-body">
+                                <h5 class="card-title">Total Courses</h5>
+                                <h2 th:text="${totalCourses}">0</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-success text-white">
+                            <div class="card-body">
+                                <h5 class="card-title">Active Courses</h5>
+                                <h2 th:text="${activeCourses}">0</h2>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="card bg-info text-white">
+                            <div class="card-body">
+                                <h5 class="card-title">Indexed for RAG</h5>
+                                <h2 th:text="${indexedCourses}">0</h2>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Courses Table -->
+                <div class="card">
+                    <div class="card-body">
+                        <div th:if="${#lists.isEmpty(courses)}" class="text-center text-muted py-5">
+                            <i class="bi bi-journal-x fs-1"></i>
+                            <p class="mb-0 mt-2">No courses found</p>
+                            <a th:href="@{/admin/courses/new}" class="btn btn-primary mt-3">Create First Course</a>
+                        </div>
+                        <div th:unless="${#lists.isEmpty(courses)}" class="table-responsive">
+                            <table class="table table-hover align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Course</th>
+                                        <th>Status</th>
+                                        <th>RAG</th>
+                                        <th>Content</th>
+                                        <th>Created</th>
+                                        <th class="text-end">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="course : ${courses}">
+                                        <td>
+                                            <div>
+                                                <code class="me-2" th:text="${course.code}"></code>
+                                                <strong th:text="${course.title}"></strong>
+                                            </div>
+                                            <div class="text-muted small text-truncate" style="max-width: 300px;" 
+                                                 th:text="${course.description}"></div>
+                                        </td>
+                                        <td>
+                                            <span th:class="${course.active} ? 'badge bg-success' : 'badge bg-secondary'" 
+                                                  th:text="${course.active} ? 'Active' : 'Inactive'"></span>
+                                        </td>
+                                        <td>
+                                            <span th:class="${course.indexed} ? 'badge bg-info' : 'badge bg-warning text-dark'" 
+                                                  th:text="${course.indexed} ? 'Indexed' : 'Pending'"></span>
+                                        </td>
+                                        <td>
+                                            <span th:if="${course.content != null && !course.content.isEmpty()}" 
+                                                  class="badge bg-primary" th:text="${#strings.length(course.content)} + ' chars'"></span>
+                                            <span th:unless="${course.content != null && !course.content.isEmpty()}" 
+                                                  class="text-muted">No content</span>
+                                        </td>
+                                        <td>
+                                            <span th:text="${#temporals.format(course.createdAt, 'MMM dd, yyyy')}"></span>
+                                        </td>
+                                        <td class="text-end">
+                                            <div class="btn-group">
+                                                <a th:href="@{/admin/courses/{id}(id=${course.id})}" class="btn btn-sm btn-outline-primary" title="View">
+                                                    <i class="bi bi-eye"></i>
+                                                </a>
+                                                <a th:href="@{/admin/courses/{id}/edit(id=${course.id})}" class="btn btn-sm btn-outline-secondary" title="Edit">
+                                                    <i class="bi bi-pencil"></i>
+                                                </a>
+                                                <a th:href="@{/admin/courses/{id}/content(id=${course.id})}" class="btn btn-sm btn-outline-info" title="Edit Content">
+                                                    <i class="bi bi-file-text"></i>
+                                                </a>
+                                                <form th:action="@{/admin/courses/{id}/toggle(id=${course.id})}" method="post" class="d-inline">
+                                                    <button type="submit" class="btn btn-sm btn-outline-warning" 
+                                                            th:title="${course.active} ? 'Deactivate' : 'Activate'">
+                                                        <i th:class="${course.active} ? 'bi bi-pause-circle' : 'bi bi-play-circle'"></i>
+                                                    </button>
+                                                </form>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

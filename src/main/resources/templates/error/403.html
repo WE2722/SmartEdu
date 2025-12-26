@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>403 - Access Denied | SmartEdu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .error-container {
+            text-align: center;
+            color: white;
+        }
+        .error-code {
+            font-size: 8rem;
+            font-weight: 700;
+            text-shadow: 4px 4px 0 rgba(0,0,0,0.1);
+        }
+        .error-message {
+            font-size: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .btn-home {
+            background: white;
+            color: #f5576c;
+            padding: 0.75rem 2rem;
+            font-weight: 600;
+            border-radius: 50px;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: transform 0.3s ease;
+        }
+        .btn-home:hover {
+            transform: scale(1.05);
+            color: #f093fb;
+        }
+        .lock-icon {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="error-container">
+        <i class="bi bi-shield-lock-fill lock-icon"></i>
+        <div class="error-code">403</div>
+        <h1 class="error-message">Access Denied</h1>
+        <p class="mb-4" th:text="${message} ?: 'You do not have permission to access this resource.'"></p>
+        <a th:href="@{/}" class="btn-home">
+            <i class="bi bi-house-fill"></i>
+            Return Home
+        </a>
+    </div>
+</body>
+</html>

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{layout/main :: html(content=~{::main}, pageTitle='Quiz Result')}">
+<main th:fragment="main">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <!-- Result Summary -->
+            <div th:class="'card mb-4 border-' + (${passed} ? 'success' : 'danger')">
+                <div th:class="'card-header text-white ' + (${passed} ? 'bg-success' : 'bg-danger')">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span>
+                            <i th:class="'bi me-2 ' + (${passed} ? 'bi-trophy-fill' : 'bi-x-circle-fill')"></i>
+                            Quiz Result
+                        </span>
+                        <span th:text="${quiz.title}"></span>
+                    </div>
+                </div>
+                <div class="card-body text-center py-5">
+                    <div th:if="${passed}">
+                        <i class="bi bi-trophy-fill text-success" style="font-size: 4rem;"></i>
+                        <h2 class="text-success mt-3">Congratulations!</h2>
+                        <p class="text-muted">You passed the quiz</p>
+                    </div>
+                    <div th:unless="${passed}">
+                        <i class="bi bi-emoji-frown text-danger" style="font-size: 4rem;"></i>
+                        <h2 class="text-danger mt-3">Keep Practicing!</h2>
+                        <p class="text-muted">You didn't pass this time, but don't give up</p>
+                    </div>
+
+                    <div class="row justify-content-center mt-4">
+                        <div class="col-md-6">
+                            <div class="display-1 fw-bold" th:classappend="${passed} ? 'text-success' : 'text-danger'">
+                                <span th:text="${percentage}"></span>%
+                            </div>
+                            <div class="h4 text-muted">
+                                <span th:text="${attempt.score}"></span> / <span th:text="${attempt.maxScore}"></span> correct
+                            </div>
+                            <div class="progress mt-3" style="height: 25px;">
+                                <div th:class="'progress-bar ' + (${passed} ? 'bg-success' : 'bg-danger')" 
+                                     role="progressbar" 
+                                     th:style="'width: ' + ${percentage} + '%'"></div>
+                            </div>
+                            <small class="text-muted">
+                                Passing score: <span th:text="${quiz.passingScore}"></span> / <span th:text="${attempt.maxScore}"></span>
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quiz Details -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-info-circle me-2"></i>Attempt Details
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="text-muted small">Course</div>
+                            <div>
+                                <code th:text="${quiz.course.code}"></code>
+                                <span th:text="${quiz.course.title}"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small">Difficulty</div>
+                            <div>
+                                <span th:class="'badge ' + (${attempt.difficulty.name() == 'EASY'} ? 'bg-success' : 
+                                              (${attempt.difficulty.name() == 'MEDIUM'} ? 'bg-warning text-dark' : 'bg-danger'))"
+                                      th:text="${attempt.difficulty}"></span>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="text-muted small">Completed</div>
+                            <div th:text="${#temporals.format(attempt.completedAt, 'MMM dd, yyyy HH:mm')}"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Question Review -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <i class="bi bi-list-check me-2"></i>Question Review
+                </div>
+                <div class="card-body">
+                    <div th:each="question, iterStat : ${quiz.questions}" class="mb-4 pb-4 border-bottom">
+                        <div class="d-flex justify-content-between align-items-start mb-2">
+                            <strong>Question <span th:text="${iterStat.count}"></span></strong>
+                            <!-- Note: In production, you'd compare with stored answers -->
+                            <span class="badge bg-secondary">Review</span>
+                        </div>
+                        <p th:text="${question.questionText}"></p>
+                        
+                        <div class="list-group">
+                            <div th:each="option, optStat : ${question.options}" 
+                                 th:class="'list-group-item ' + (${optStat.index == question.correctOptionIndex} ? 'list-group-item-success' : '')">
+                                <i th:if="${optStat.index == question.correctOptionIndex}" class="bi bi-check-circle-fill text-success me-2"></i>
+                                <span th:text="${option}"></span>
+                                <span th:if="${optStat.index == question.correctOptionIndex}" class="badge bg-success float-end">Correct Answer</span>
+                            </div>
+                        </div>
+                        
+                        <div th:if="${question.explanation}" class="alert alert-info mt-2">
+                            <i class="bi bi-lightbulb me-2"></i>
+                            <strong>Explanation:</strong>
+                            <span th:text="${question.explanation}"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="d-flex justify-content-between">
+                <a th:href="@{/student/quizzes}" class="btn btn-outline-secondary">
+                    <i class="bi bi-arrow-left me-1"></i>Back to Quizzes
+                </a>
+                <div>
+                    <a th:href="@{/student/progress/course/{id}(id=${quiz.course.id})}" class="btn btn-outline-info me-2">
+                        <i class="bi bi-graph-up me-1"></i>View Progress
+                    </a>
+                    <a th:href="@{/student/quizzes/generate/{id}(id=${quiz.course.id})}" class="btn btn-primary">
+                        <i class="bi bi-arrow-repeat me-1"></i>Try Another Quiz
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+</html>
