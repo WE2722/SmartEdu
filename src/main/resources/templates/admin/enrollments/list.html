@@ -121,7 +121,7 @@
                                         <td>
                                             <div class="d-flex align-items-center">
                                                 <div class="avatar-circle bg-primary me-2">
-                                                    <span th:text="${enrollment.student.firstName.charAt(0)}"></span>
+                                                    <span th:text="${#strings.substring(enrollment.student.firstName, 0, 1)}"></span>
                                                 </div>
                                                 <div>
                                                     <strong th:text="${enrollment.student.fullName}"></strong>

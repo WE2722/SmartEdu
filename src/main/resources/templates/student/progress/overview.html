@@ -71,7 +71,7 @@
                             <div class="card-body">
                                 <i class="bi bi-percent text-info fs-1"></i>
                                 <h2 class="mt-2 mb-0">
-                                    <span th:if="${averageScore != null}" th:text="${#numbers.formatDecimal(averageScore, 0, 0)} + '%'">0%</span>
+                                    <span th:if="${averageScore != null}" th:text="|${#numbers.formatDecimal(averageScore, 0, 0)}%|">0%</span>
                                     <span th:unless="${averageScore != null}">N/A</span>
                                 </h2>
                                 <p class="text-muted mb-0">Average Score</p>
@@ -83,7 +83,7 @@
                             <div class="card-body">
                                 <i class="bi bi-trophy text-warning fs-1"></i>
                                 <h2 class="mt-2 mb-0">
-                                    <span th:if="${passRate != null}" th:text="${#numbers.formatDecimal(passRate, 0, 0)} + '%'">0%</span>
+                                    <span th:if="${passRate != null}" th:text="|${#numbers.formatDecimal(passRate, 0, 0)}%|">0%</span>
                                     <span th:unless="${passRate != null}">N/A</span>
                                 </h2>
                                 <p class="text-muted mb-0">Pass Rate</p>
@@ -118,11 +118,13 @@
                                             </div>
                                             <div class="col">
                                                 <div class="text-muted small">Avg Score</div>
-                                                <strong th:text="${progress.averageScore != null} ? ${#numbers.formatDecimal(progress.averageScore, 0, 0)} + '%' : '-'">-</strong>
+                                                <strong th:if="${progress.averageScore != null}" th:text="|${#numbers.formatDecimal(progress.averageScore, 0, 0)}%|">-</strong>
+                                                <strong th:unless="${progress.averageScore != null}">-</strong>
                                             </div>
                                             <div class="col">
                                                 <div class="text-muted small">Pass Rate</div>
-                                                <strong th:text="${progress.passRate != null} ? ${#numbers.formatDecimal(progress.passRate, 0, 0)} + '%' : '-'">-</strong>
+                                                <strong th:if="${progress.passRate != null}" th:text="|${#numbers.formatDecimal(progress.passRate, 0, 0)}%|">-</strong>
+                                                <strong th:unless="${progress.passRate != null}">-</strong>
                                             </div>
                                         </div>
                                     </div>
@@ -159,7 +161,7 @@
                                     <strong th:text="${attempt.quiz.title}"></strong>
                                     <code class="ms-2" th:text="${attempt.quiz.course.code}"></code>
                                 </div>
-                                <span class="badge bg-secondary" th:text="${attempt.score} + '/' + ${attempt.maxScore}"></span>
+                                <span class="badge bg-secondary" th:text="|${attempt.score}/${attempt.maxScore}|"></span>
                             </div>
                         </div>
                     </div>

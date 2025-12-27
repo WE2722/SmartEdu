@@ -7,6 +7,7 @@ import com.smartedu.course.CourseService;
 import com.smartedu.enrollment.Enrollment;
 import com.smartedu.enrollment.EnrollmentService;
 import com.smartedu.enrollment.EnrollmentStatus;
+import com.smartedu.quiz.QuizAttemptService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -21,13 +22,16 @@ public class AdminEnrollmentController {
     private final EnrollmentService enrollmentService;
     private final UserService userService;
     private final CourseService courseService;
+    private final QuizAttemptService quizAttemptService;
     
     public AdminEnrollmentController(EnrollmentService enrollmentService, 
                                      UserService userService,
-                                     CourseService courseService) {
+                                     CourseService courseService,
+                                     QuizAttemptService quizAttemptService) {
         this.enrollmentService = enrollmentService;
         this.userService = userService;
         this.courseService = courseService;
+        this.quizAttemptService = quizAttemptService;
     }
     
     @GetMapping
@@ -45,6 +49,9 @@ public class AdminEnrollmentController {
         Enrollment enrollment = enrollmentService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + id));
         model.addAttribute("enrollment", enrollment);
+        model.addAttribute("statuses", EnrollmentStatus.values());
+        model.addAttribute("quizAttempts", quizAttemptService.findByStudentIdAndCourseId(
+                enrollment.getStudent().getId(), enrollment.getCourse().getId()));
         return "admin/enrollments/view";
     }
     
@@ -85,6 +92,18 @@ public class AdminEnrollmentController {
         enrollmentService.save(enrollment);
         redirectAttributes.addFlashAttribute("successMessage", "Enrollment status updated");
         return "redirect:/admin/enrollments";
+    }
+    
+    @PostMapping("/{id}/progress")
+    public String updateProgress(@PathVariable Long id, 
+                                @RequestParam Integer progress,
+                                RedirectAttributes redirectAttributes) {
+        Enrollment enrollment = enrollmentService.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("Enrollment not found: " + id));
+        enrollment.setProgress(progress);
+        enrollmentService.save(enrollment);
+        redirectAttributes.addFlashAttribute("successMessage", "Progress updated to " + progress + "%");
+        return "redirect:/admin/enrollments/" + id;
     }
     
     @PostMapping("/{id}/delete")

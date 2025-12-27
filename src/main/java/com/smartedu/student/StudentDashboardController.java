@@ -10,6 +10,7 @@ import com.smartedu.quiz.QuizAttemptService;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -21,6 +22,7 @@ import java.util.List;
  */
 @Controller
 @RequestMapping("/student")
+@Transactional(readOnly = true)
 public class StudentDashboardController {
     
     private final UserService userService;
@@ -43,8 +45,8 @@ public class StudentDashboardController {
         User student = userService.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new IllegalStateException("User not found"));
         
-        // Get enrollments
-        List<Enrollment> enrollments = enrollmentService.findByStudentId(student.getId());
+        // Get enrollments with course eagerly loaded to avoid LazyInitializationException
+        List<Enrollment> enrollments = enrollmentService.findByStudentIdWithCourse(student.getId());
         List<Enrollment> activeEnrollments = enrollments.stream()
                 .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE)
                 .toList();

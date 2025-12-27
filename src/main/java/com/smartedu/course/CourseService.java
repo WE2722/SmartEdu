@@ -1,5 +1,9 @@
 package com.smartedu.course;
 
+import com.smartedu.ai.rag.DocumentChunkRepository;
+import com.smartedu.enrollment.EnrollmentRepository;
+import com.smartedu.quiz.QuizAttemptRepository;
+import com.smartedu.quiz.QuizRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -17,9 +21,21 @@ import java.util.Optional;
 public class CourseService {
     
     private final CourseRepository courseRepository;
+    private final EnrollmentRepository enrollmentRepository;
+    private final QuizRepository quizRepository;
+    private final QuizAttemptRepository quizAttemptRepository;
+    private final DocumentChunkRepository documentChunkRepository;
     
-    public CourseService(CourseRepository courseRepository) {
+    public CourseService(CourseRepository courseRepository,
+                         EnrollmentRepository enrollmentRepository,
+                         QuizRepository quizRepository,
+                         QuizAttemptRepository quizAttemptRepository,
+                         DocumentChunkRepository documentChunkRepository) {
         this.courseRepository = courseRepository;
+        this.enrollmentRepository = enrollmentRepository;
+        this.quizRepository = quizRepository;
+        this.quizAttemptRepository = quizAttemptRepository;
+        this.documentChunkRepository = documentChunkRepository;
     }
     
     /**
@@ -183,10 +199,30 @@ public class CourseService {
     }
     
     /**
-     * Delete a course.
+     * Delete a course and all related data (enrollments, quizzes, document chunks).
      */
     @Transactional
     public void delete(Long id) {
+        // Delete document chunks (RAG data)
+        documentChunkRepository.deleteByCourseId(id);
+        
+        // Delete question answers for all quiz attempts in this course
+        // Need to do this first because of foreign key constraints
+        quizAttemptRepository.deleteAnswersByCourseId(id);
+        
+        // Delete quiz attempts for all quizzes in this course
+        quizAttemptRepository.deleteByCourseId(id);
+        
+        // Delete questions for all quizzes in this course
+        quizRepository.deleteQuestionsByCourseId(id);
+        
+        // Delete quizzes
+        quizRepository.deleteByCourseId(id);
+        
+        // Delete enrollments
+        enrollmentRepository.deleteByCourseId(id);
+        
+        // Finally delete the course
         courseRepository.deleteById(id);
     }
     

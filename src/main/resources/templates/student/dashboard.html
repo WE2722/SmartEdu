@@ -142,7 +142,7 @@
                                 <div th:unless="${#lists.isEmpty(recentAttempts)}" class="list-group list-group-flush">
                                     <div th:each="attempt : ${recentAttempts}" class="list-group-item">
                                         <strong th:text="${attempt.quiz.title}">Quiz</strong>
-                                        <span class="badge bg-info float-end" th:text="${attempt.score} + '/' + ${attempt.maxScore}"></span>
+                                        <span class="badge bg-info float-end" th:text="|${attempt.score}/${attempt.maxScore}|"></span>
                                     </div>
                                 </div>
                             </div>

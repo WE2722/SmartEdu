@@ -39,10 +39,24 @@ public class EnrollmentService {
     }
     
     /**
+     * Find all enrollments by student with course eagerly loaded.
+     */
+    public List<Enrollment> findByStudentIdWithCourse(Long studentId) {
+        return enrollmentRepository.findByStudentIdWithCourse(studentId);
+    }
+    
+    /**
      * Find all active enrollments by student.
      */
     public List<Enrollment> findActiveByStudentId(Long studentId) {
         return enrollmentRepository.findByStudentIdAndStatus(studentId, EnrollmentStatus.ACTIVE);
+    }
+    
+    /**
+     * Find all active enrollments by student with course eagerly loaded.
+     */
+    public List<Enrollment> findActiveByStudentIdWithCourse(Long studentId) {
+        return enrollmentRepository.findByStudentIdAndStatusWithCourse(studentId, EnrollmentStatus.ACTIVE);
     }
     
     /**
@@ -77,7 +91,7 @@ public class EnrollmentService {
      * Find all enrollments.
      */
     public List<Enrollment> findAll() {
-        return enrollmentRepository.findAll();
+        return enrollmentRepository.findAllWithStudentAndCourse();
     }
     
     /**

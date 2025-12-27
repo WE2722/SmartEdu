@@ -76,7 +76,7 @@
                                 <div class="mb-3">
                                     <div class="d-flex justify-content-between small mb-1">
                                         <span>Progress</span>
-                                        <span th:text="(${enrollment.progress} != null ? ${enrollment.progress} : 0) + '%'"></span>
+                                        <span th:text="|(${enrollment.progress} != null ? ${enrollment.progress} : 0)%|"></span>
                                     </div>
                                     <div class="progress" style="height: 10px;">
                                         <div class="progress-bar" role="progressbar" 

@@ -199,14 +199,21 @@ public class DocumentChunkingService {
     }
     
     /**
-     * Clean heading text.
+     * Clean heading text and ensure it fits in database column (max 255 chars).
      */
     private String cleanHeading(String heading) {
-        return heading
+        String cleaned = heading
             .replaceAll("^#+\\s*", "")  // Remove markdown heading markers
             .replaceAll("^\\d+\\.\\s*", "")  // Remove numbered list prefix
             .replaceAll(":\\s*$", "")  // Remove trailing colon
             .trim();
+        
+        // Truncate to 255 characters to fit in database column
+        if (cleaned.length() > 255) {
+            cleaned = cleaned.substring(0, 252) + "...";
+        }
+        
+        return cleaned;
     }
     
     /**

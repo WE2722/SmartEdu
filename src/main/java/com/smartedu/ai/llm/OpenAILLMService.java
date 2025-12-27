@@ -19,26 +19,42 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 /**
- * OpenAI LLM service implementation.
- * Uses the OpenAI Chat Completions API.
+ * OpenAI-compatible LLM service implementation.
+ * Supports OpenAI, OpenRouter, and other compatible APIs.
  */
 @Service
 @ConditionalOnProperty(name = "smartedu.ai.embedding.provider", havingValue = "openai", matchIfMissing = true)
 public class OpenAILLMService implements LLMService {
     
     private static final Logger logger = LoggerFactory.getLogger(OpenAILLMService.class);
-    private static final String OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions";
+    private static final String DEFAULT_CHAT_URL = "https://api.openai.com/v1/chat/completions";
     
     private final AIProperties aiProperties;
     private final WebClient webClient;
     
     public OpenAILLMService(AIProperties aiProperties, WebClient.Builder webClientBuilder) {
         this.aiProperties = aiProperties;
-        this.webClient = webClientBuilder
-                .baseUrl(OPENAI_CHAT_URL)
+        
+        // Use custom endpoint if configured (supports OpenRouter, Azure, etc.)
+        String baseUrl = aiProperties.getOpenai().getEndpoint();
+        if (baseUrl == null || baseUrl.isBlank() || baseUrl.contains("/embeddings")) {
+            baseUrl = DEFAULT_CHAT_URL;
+        }
+        
+        logger.info("Initializing LLM service with endpoint: {}", baseUrl);
+        
+        WebClient.Builder builder = webClientBuilder
+                .baseUrl(baseUrl)
                 .defaultHeader("Authorization", "Bearer " + aiProperties.getOpenai().getApiKey())
-                .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
-                .build();
+                .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE);
+        
+        // Add OpenRouter-specific headers if using OpenRouter
+        if (baseUrl.contains("openrouter.ai")) {
+            builder.defaultHeader("HTTP-Referer", "https://smartedu.app")
+                   .defaultHeader("X-Title", "SmartEdu Platform");
+        }
+        
+        this.webClient = builder.build();
     }
     
     @Override

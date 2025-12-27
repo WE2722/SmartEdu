@@ -71,8 +71,9 @@
         <div class="card-body">
             <div class="progress" style="height: 30px;">
                 <div class="progress-bar bg-success" role="progressbar" 
-                     th:style="'width: ' + (${stats.totalChunks > 0} ? ${stats.chunksWithEmbeddings * 100 / stats.totalChunks} : 0) + '%'"
-                     th:text="${stats.totalChunks > 0} ? ${#numbers.formatDecimal(stats.chunksWithEmbeddings * 100.0 / stats.totalChunks, 0, 1)} + '%' : '0%'">
+                     th:style="'width: ' + (${stats.totalChunks > 0} ? ${stats.chunksWithEmbeddings * 100 / stats.totalChunks} : 0) + '%'">
+                     <span th:if="${stats.totalChunks > 0}" th:text="|${#numbers.formatDecimal(stats.chunksWithEmbeddings * 100.0 / stats.totalChunks, 0, 1)}%|"></span>
+                     <span th:unless="${stats.totalChunks > 0}">0%</span>
                 </div>
             </div>
             <p class="text-muted mt-2 mb-0">

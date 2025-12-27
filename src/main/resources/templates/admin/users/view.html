@@ -22,37 +22,40 @@
                 </div>
                 <div class="card-body">
                     <div class="row mb-3">
-                        <div class="col-sm-3 text-muted">Username</div>
-                        <div class="col-sm-9"><code th:text="${user.username}"></code></div>
+                        <div class="col-sm-3 text-muted">Email</div>
+                        <div class="col-sm-9"><code th:text="${user.email}"></code></div>
                     </div>
                     <div class="row mb-3">
                         <div class="col-sm-3 text-muted">Full Name</div>
                         <div class="col-sm-9" th:text="${user.fullName}"></div>
                     </div>
                     <div class="row mb-3">
-                        <div class="col-sm-3 text-muted">Email</div>
-                        <div class="col-sm-9">
-                            <a th:href="'mailto:' + ${user.email}" th:text="${user.email}"></a>
-                        </div>
+                        <div class="col-sm-3 text-muted">First Name</div>
+                        <div class="col-sm-9" th:text="${user.firstName}"></div>
                     </div>
                     <div class="row mb-3">
-                        <div class="col-sm-3 text-muted">Role</div>
+                        <div class="col-sm-3 text-muted">Last Name</div>
+                        <div class="col-sm-9" th:text="${user.lastName}"></div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-sm-3 text-muted">Roles</div>
                         <div class="col-sm-9">
-                            <span th:class="${user.admin} ? 'badge bg-danger' : 'badge bg-primary'" 
-                                  th:text="${user.role.displayName}"></span>
+                            <span th:each="role : ${user.roles}" 
+                                  th:class="'badge me-1 ' + (${role.name() == 'ROLE_ADMIN'} ? 'bg-danger' : 'bg-primary')" 
+                                  th:text="${role.name()}"></span>
                         </div>
                     </div>
                     <div class="row mb-3">
                         <div class="col-sm-3 text-muted">Status</div>
                         <div class="col-sm-9">
-                            <span th:class="${user.enabled} ? 'badge bg-success' : 'badge bg-secondary'" 
+                            <span class="badge" th:classappend="${user.enabled} ? 'bg-success' : 'bg-secondary'" 
                                   th:text="${user.enabled} ? 'Active' : 'Disabled'"></span>
                             <span th:unless="${user.accountNonLocked}" class="badge bg-warning ms-1">Locked</span>
                         </div>
                     </div>
                     <div class="row mb-3">
                         <div class="col-sm-3 text-muted">Created</div>
-                        <div class="col-sm-9" th:text="${#temporals.format(user.createdAt, 'MMMM dd, yyyy HH:mm')}"></div>
+                        <div class="col-sm-9" th:text="${user.createdAt != null} ? ${#temporals.format(user.createdAt, 'MMMM dd, yyyy HH:mm')} : 'Unknown'"></div>
                     </div>
                     <div class="row">
                         <div class="col-sm-3 text-muted">Updated</div>
@@ -68,7 +71,7 @@
                     <i class="bi bi-gear me-2"></i>Quick Actions
                 </div>
                 <div class="card-body">
-                    <form th:action="@{/admin/users/{id}/toggle-status(id=${user.id})}" method="post" class="mb-2">
+                    <form th:action="@{/admin/users/{id}/toggle(id=${user.id})}" method="post" class="mb-2">
                         <button type="submit" th:class="${user.enabled} ? 'btn btn-warning w-100' : 'btn btn-success w-100'">
                             <i th:class="${user.enabled} ? 'bi bi-pause-circle me-1' : 'bi bi-play-circle me-1'"></i>
                             <span th:text="${user.enabled} ? 'Disable Account' : 'Enable Account'"></span>

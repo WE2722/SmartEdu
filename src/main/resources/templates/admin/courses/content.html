@@ -8,6 +8,18 @@
             <i class="bi bi-arrow-left me-1"></i>Back to Course
         </a>
     </div>
+    
+    <!-- Flash Messages -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <i class="bi bi-check-circle me-2"></i>
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
 
     <div class="row">
         <div class="col-md-8">
@@ -53,6 +65,49 @@
         </div>
 
         <div class="col-md-4">
+            <!-- File Upload Card -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <i class="bi bi-upload me-2"></i>Import from File
+                </div>
+                <div class="card-body">
+                    <p class="small text-muted mb-3">
+                        Upload a PDF, DOCX, or TXT file to automatically extract and append its content.
+                    </p>
+                    <form th:action="@{/admin/courses/{id}/content/upload(id=${course.id})}" 
+                          method="post" 
+                          enctype="multipart/form-data"
+                          id="uploadForm">
+                        <div class="mb-3">
+                            <label for="file" class="form-label">Select File</label>
+                            <input type="file" 
+                                   class="form-control" 
+                                   id="file" 
+                                   name="file" 
+                                   accept=".pdf,.docx,.txt"
+                                   required>
+                            <div class="form-text">
+                                Supported formats: PDF, DOCX, TXT (max 10MB)
+                            </div>
+                        </div>
+                        <div id="fileInfo" class="mb-3 d-none">
+                            <div class="alert alert-info py-2 small mb-0">
+                                <i class="bi bi-file-earmark me-1"></i>
+                                <span id="fileName"></span>
+                                <span class="text-muted ms-2" id="fileSize"></span>
+                            </div>
+                        </div>
+                        <button type="submit" class="btn btn-primary w-100" id="uploadBtn">
+                            <i class="bi bi-upload me-1"></i>Upload & Extract
+                        </button>
+                    </form>
+                    <hr>
+                    <div class="small text-muted">
+                        <strong>Note:</strong> Content will be appended to existing content with a separator indicating the source file.
+                    </div>
+                </div>
+            </div>
+            
             <div class="card mb-4">
                 <div class="card-header">
                     <i class="bi bi-lightbulb me-2"></i>Content Guidelines
@@ -115,6 +170,52 @@ that illustrates the concept.</pre>
         
         contentArea.addEventListener('input', updateCount);
         updateCount(); // Initial count
+        
+        // File upload preview
+        const fileInput = document.getElementById('file');
+        const fileInfo = document.getElementById('fileInfo');
+        const fileName = document.getElementById('fileName');
+        const fileSize = document.getElementById('fileSize');
+        const uploadBtn = document.getElementById('uploadBtn');
+        const uploadForm = document.getElementById('uploadForm');
+        
+        fileInput.addEventListener('change', function() {
+            if (this.files && this.files[0]) {
+                const file = this.files[0];
+                fileInfo.classList.remove('d-none');
+                fileName.textContent = file.name;
+                
+                // Format file size
+                const size = file.size;
+                if (size < 1024) {
+                    fileSize.textContent = size + ' B';
+                } else if (size < 1024 * 1024) {
+                    fileSize.textContent = (size / 1024).toFixed(1) + ' KB';
+                } else {
+                    fileSize.textContent = (size / (1024 * 1024)).toFixed(1) + ' MB';
+                }
+                
+                // Validate file size (10MB max)
+                if (size > 10 * 1024 * 1024) {
+                    fileInfo.querySelector('.alert').classList.remove('alert-info');
+                    fileInfo.querySelector('.alert').classList.add('alert-danger');
+                    fileSize.textContent += ' (Too large! Max 10MB)';
+                    uploadBtn.disabled = true;
+                } else {
+                    fileInfo.querySelector('.alert').classList.remove('alert-danger');
+                    fileInfo.querySelector('.alert').classList.add('alert-info');
+                    uploadBtn.disabled = false;
+                }
+            } else {
+                fileInfo.classList.add('d-none');
+            }
+        });
+        
+        // Show loading state on upload
+        uploadForm.addEventListener('submit', function() {
+            uploadBtn.disabled = true;
+            uploadBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Processing...';
+        });
     </script>
 </main>
 </html>

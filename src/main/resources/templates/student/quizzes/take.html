@@ -2,6 +2,23 @@
 <html xmlns:th="http://www.thymeleaf.org"
       th:replace="~{layout/main :: html(content=~{::main}, pageTitle='Take Quiz')}">
 <main th:fragment="main">
+    <!-- AI Agent Info Banner -->
+    <div class="alert alert-info mb-4" th:if="${quiz.aiGenerated}">
+        <div class="d-flex align-items-center">
+            <i class="bi bi-robot fs-4 me-3"></i>
+            <div>
+                <strong>AI-Generated Quiz</strong>
+                <div class="small">Based on your past results, the AI Agent has set this quiz to 
+                    <span th:if="${quiz.difficulty != null}"
+                          th:class="'badge ' + (${quiz.difficulty.name() == 'EASY'} ? 'bg-success' : 
+                                  (${quiz.difficulty.name() == 'MEDIUM'} ? 'bg-warning text-dark' : 'bg-danger'))"
+                          th:text="${quiz.difficulty}"></span> mode
+                    <span th:if="${quiz.timeLimit}">with a <strong th:text="${quiz.timeLimit}"></strong>-minute timer.</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <nav aria-label="breadcrumb">
@@ -13,13 +30,17 @@
             <h2 class="mb-0 mt-2" th:text="${quiz.title}"></h2>
         </div>
         <div class="text-end">
-            <span th:class="'badge fs-6 ' + (${quiz.difficulty.name() == 'EASY'} ? 'bg-success' : 
+            <span th:if="${quiz.difficulty != null}"
+                  th:class="'badge fs-6 ' + (${quiz.difficulty.name() == 'EASY'} ? 'bg-success' : 
                           (${quiz.difficulty.name() == 'MEDIUM'} ? 'bg-warning text-dark' : 'bg-danger'))"
                   th:text="${quiz.difficulty}"></span>
-            <div class="text-muted small mt-1">
-                <i class="bi bi-clock me-1"></i>
-                <span th:if="${quiz.timeLimit}" th:text="${quiz.timeLimit} + ' minutes'">No time limit</span>
-                <span th:unless="${quiz.timeLimit}">No time limit</span>
+            <!-- Timer Display -->
+            <div th:if="${quiz.timeLimit}" id="timerContainer" class="quiz-timer mt-2">
+                <i class="bi bi-stopwatch me-1"></i>
+                <span id="timerDisplay">--:--</span>
+            </div>
+            <div th:unless="${quiz.timeLimit}" class="text-muted small mt-1">
+                <i class="bi bi-clock me-1"></i>No time limit
             </div>
         </div>
     </div>
@@ -71,7 +92,7 @@
                             </div>
                             <div class="d-flex justify-content-between text-muted small mb-1">
                                 <span>Passing Score</span>
-                                <span th:text="${quiz.passingScore} + '/' + ${#lists.size(questions)}"></span>
+                                <span th:text="|${quiz.passingScore}/${#lists.size(questions)}|"></span>
                             </div>
                         </div>
 
@@ -104,7 +125,9 @@
 
     <script th:inline="javascript">
         const totalQuestions = /*[[${#lists.size(questions)}]]*/ 0;
+        const timeLimit = /*[[${quiz.timeLimit}]]*/ null; // Time limit in minutes from Agent
         
+        // Progress tracking
         function updateProgress() {
             const answered = document.querySelectorAll('input[type="radio"]:checked').length;
             const percentage = (answered / totalQuestions) * 100;
@@ -124,6 +147,51 @@
                 }
             }
         });
+        
+        // Timer implementation (as specified in master plan)
+        if (timeLimit && timeLimit > 0) {
+            let remainingSeconds = timeLimit * 60; // Convert minutes to seconds
+            const timerDisplay = document.getElementById('timerDisplay');
+            const timerContainer = document.getElementById('timerContainer');
+            const quizForm = document.getElementById('quizForm');
+            
+            function formatTime(seconds) {
+                const mins = Math.floor(seconds / 60);
+                const secs = seconds % 60;
+                return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+            }
+            
+            function updateTimer() {
+                timerDisplay.textContent = formatTime(remainingSeconds);
+                
+                // Add warning classes based on time remaining
+                if (remainingSeconds <= 60) {
+                    timerContainer.classList.remove('warning');
+                    timerContainer.classList.add('danger');
+                } else if (remainingSeconds <= 180) {
+                    timerContainer.classList.add('warning');
+                }
+                
+                if (remainingSeconds <= 0) {
+                    // Time's up! Auto-submit as specified in the master plan
+                    clearInterval(timerInterval);
+                    alert('Time is up! Your quiz will be submitted automatically.');
+                    quizForm.submit();
+                } else {
+                    remainingSeconds--;
+                }
+            }
+            
+            // Start the timer
+            updateTimer(); // Initial display
+            const timerInterval = setInterval(updateTimer, 1000);
+            
+            // Warn before leaving page
+            window.addEventListener('beforeunload', function(e) {
+                e.preventDefault();
+                e.returnValue = 'Your quiz progress will be lost if you leave this page.';
+            });
+        }
     </script>
 </main>
 </html>

@@ -45,7 +45,6 @@
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <code th:text="${course.code}"></code>
                     <div>
-                        <span th:if="${course.category}" class="badge bg-secondary me-1" th:text="${course.category}"></span>
                         <span th:if="${course.indexed}" class="badge bg-info">
                             <i class="bi bi-cpu"></i> AI
                         </span>

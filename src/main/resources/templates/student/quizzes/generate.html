@@ -72,11 +72,23 @@
 
                         <div class="mb-4">
                             <label for="questionCount" class="form-label fw-bold">Number of Questions</label>
-                            <select class="form-select" id="questionCount" name="questionCount">
-                                <option value="3">3 questions (Quick Quiz)</option>
-                                <option value="5" selected>5 questions (Standard)</option>
-                                <option value="10">10 questions (Comprehensive)</option>
-                            </select>
+                            <div class="row g-2">
+                                <div class="col-md-8">
+                                    <select class="form-select" id="questionCountSelect" onchange="updateQuestionCount()">
+                                        <option value="3">3 questions (Quick Quiz)</option>
+                                        <option value="5" selected>5 questions (Standard)</option>
+                                        <option value="10">10 questions (Comprehensive)</option>
+                                        <option value="custom">Custom...</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <input type="number" class="form-control d-none" id="customQuestionCount" 
+                                           min="1" max="50" placeholder="1-50"
+                                           onchange="validateCustomCount()">
+                                </div>
+                            </div>
+                            <input type="hidden" id="questionCount" name="questionCount" value="5">
+                            <div class="form-text">Maximum 50 questions per quiz.</div>
                         </div>
 
                         <div class="alert alert-light border">
@@ -128,7 +140,37 @@
     
     <script th:inline="javascript">
         const courseId = /*[[${course.id}]]*/ 1;
+        const csrfToken = document.querySelector('meta[name="_csrf"]')?.content || '';
+        const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content || 'X-CSRF-TOKEN';
         let pollInterval = null;
+        
+        // Custom question count handling
+        function updateQuestionCount() {
+            const select = document.getElementById('questionCountSelect');
+            const customInput = document.getElementById('customQuestionCount');
+            const hiddenInput = document.getElementById('questionCount');
+            
+            if (select.value === 'custom') {
+                customInput.classList.remove('d-none');
+                customInput.focus();
+                hiddenInput.value = customInput.value || '5';
+            } else {
+                customInput.classList.add('d-none');
+                hiddenInput.value = select.value;
+            }
+        }
+        
+        function validateCustomCount() {
+            const customInput = document.getElementById('customQuestionCount');
+            const hiddenInput = document.getElementById('questionCount');
+            let value = parseInt(customInput.value) || 5;
+            
+            if (value < 1) value = 1;
+            if (value > 50) value = 50;
+            
+            customInput.value = value;
+            hiddenInput.value = value;
+        }
         
         function generateAsync() {
             const form = document.getElementById('quizForm');
@@ -144,16 +186,28 @@
                 params.append('topic', formData.get('topic'));
             }
             
+            const headers = { 'Content-Type': 'application/x-www-form-urlencoded' };
+            if (csrfToken) {
+                headers[csrfHeader] = csrfToken;
+            }
+            
             fetch(`/student/quizzes/generate/${courseId}/async?${params.toString()}`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
+                headers: headers
             })
-            .then(response => response.json())
+            .then(response => {
+                if (!response.ok) {
+                    return response.json().then(data => {
+                        throw new Error(data.message || 'Request failed');
+                    });
+                }
+                return response.json();
+            })
             .then(data => {
                 if (data.trackingId) {
                     pollStatus(data.trackingId);
                 } else {
-                    showError('Failed to start quiz generation');
+                    showError(data.message || 'Failed to start quiz generation');
                 }
             })
             .catch(error => showError('Error: ' + error.message));

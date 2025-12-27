@@ -24,6 +24,18 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     List<Enrollment> findByStudentId(Long studentId);
     
     /**
+     * Find all enrollments by student with course eagerly loaded.
+     */
+    @Query("SELECT e FROM Enrollment e JOIN FETCH e.course WHERE e.student.id = :studentId")
+    List<Enrollment> findByStudentIdWithCourse(@Param("studentId") Long studentId);
+    
+    /**
+     * Find all enrollments by student with status and course eagerly loaded.
+     */
+    @Query("SELECT e FROM Enrollment e JOIN FETCH e.course WHERE e.student.id = :studentId AND e.status = :status")
+    List<Enrollment> findByStudentIdAndStatusWithCourse(@Param("studentId") Long studentId, @Param("status") EnrollmentStatus status);
+    
+    /**
      * Find all enrollments by student with status.
      */
     List<Enrollment> findByStudentIdAndStatus(Long studentId, EnrollmentStatus status);
@@ -69,6 +81,12 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
     long countByStatus(EnrollmentStatus status);
     
     /**
+     * Find all enrollments with student and course eagerly loaded.
+     */
+    @Query("SELECT e FROM Enrollment e JOIN FETCH e.student JOIN FETCH e.course ORDER BY e.enrolledAt DESC")
+    List<Enrollment> findAllWithStudentAndCourse();
+    
+    /**
      * Find all enrollments with pagination.
      */
     Page<Enrollment> findAll(Pageable pageable);
@@ -83,4 +101,9 @@ public interface EnrollmentRepository extends JpaRepository<Enrollment, Long> {
            "LOWER(e.course.code) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
            "LOWER(e.course.title) LIKE LOWER(CONCAT('%', :query, '%'))")
     Page<Enrollment> search(@Param("query") String query, Pageable pageable);
+    
+    /**
+     * Delete all enrollments for a course.
+     */
+    void deleteByCourseId(Long courseId);
 }

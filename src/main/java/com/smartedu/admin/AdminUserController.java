@@ -105,4 +105,13 @@ public class AdminUserController {
             user.isEnabled() ? "User enabled" : "User disabled");
         return "redirect:/admin/users";
     }
+    
+    @PostMapping("/{id}/delete")
+    public String deleteUser(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        User user = userService.findById(id)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + id));
+        userService.deleteUser(id);
+        redirectAttributes.addFlashAttribute("successMessage", "User '" + user.getFullName() + "' deleted successfully");
+        return "redirect:/admin/users";
+    }
 }

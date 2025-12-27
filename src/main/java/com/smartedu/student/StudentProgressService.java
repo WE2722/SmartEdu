@@ -43,8 +43,8 @@ public class StudentProgressService {
      * Get overall progress statistics for a student.
      */
     public StudentOverallProgress getOverallProgress(Long studentId) {
-        List<Enrollment> enrollments = enrollmentService.findByStudentId(studentId);
-        List<QuizAttempt> attempts = quizAttemptService.findByStudentId(studentId);
+        List<Enrollment> enrollments = enrollmentService.findByStudentIdWithCourse(studentId);
+        List<QuizAttempt> attempts = quizAttemptService.findByStudentIdWithQuizAndCourse(studentId);
         
         int enrolledCoursesCount = (int) enrollments.stream()
                 .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE)
@@ -83,11 +83,11 @@ public class StudentProgressService {
      * Get progress for all enrolled courses.
      */
     public List<CourseProgressDto> getCourseProgressList(Long studentId) {
-        List<Enrollment> enrollments = enrollmentService.findByStudentId(studentId).stream()
+        List<Enrollment> enrollments = enrollmentService.findByStudentIdWithCourse(studentId).stream()
                 .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE)
                 .toList();
         
-        List<QuizAttempt> allAttempts = quizAttemptService.findByStudentId(studentId).stream()
+        List<QuizAttempt> allAttempts = quizAttemptService.findByStudentIdWithQuizAndCourse(studentId).stream()
                 .filter(a -> a.getCompletedAt() != null)
                 .toList();
         

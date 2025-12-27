@@ -32,6 +32,13 @@ public class QuizService {
     }
     
     /**
+     * Find quiz by ID with questions eagerly loaded.
+     */
+    public Optional<Quiz> findByIdWithQuestions(Long id) {
+        return quizRepository.findByIdWithQuestions(id);
+    }
+    
+    /**
      * Find all quizzes.
      */
     public List<Quiz> findAll() {
@@ -50,6 +57,13 @@ public class QuizService {
      */
     public List<Quiz> findByCourseId(Long courseId) {
         return quizRepository.findByCourseId(courseId);
+    }
+    
+    /**
+     * Find quizzes by course ID with questions eagerly loaded.
+     */
+    public List<Quiz> findByCourseIdWithQuestions(Long courseId) {
+        return quizRepository.findByCourseIdWithQuestions(courseId);
     }
     
     /**

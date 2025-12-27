@@ -14,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.stereotype.Controller;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
@@ -26,6 +27,7 @@ import java.util.Optional;
  */
 @Controller
 @RequestMapping("/student/courses")
+@Transactional(readOnly = true)
 public class StudentCourseController {
     
     private final UserService userService;
@@ -51,7 +53,7 @@ public class StudentCourseController {
         User student = userService.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new IllegalStateException("User not found"));
         
-        List<Enrollment> enrollments = enrollmentService.findByStudentId(student.getId()).stream()
+        List<Enrollment> enrollments = enrollmentService.findByStudentIdWithCourse(student.getId()).stream()
                 .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE)
                 .toList();
         
@@ -82,8 +84,8 @@ public class StudentCourseController {
             coursePage = courseService.findAllActive(pageable);
         }
         
-        // Get enrolled course IDs for this student
-        List<Long> enrolledCourseIds = enrollmentService.findByStudentId(student.getId()).stream()
+        // Get enrolled course IDs for this student (with course eagerly loaded)
+        List<Long> enrolledCourseIds = enrollmentService.findByStudentIdWithCourse(student.getId()).stream()
                 .filter(e -> e.getStatus() == EnrollmentStatus.ACTIVE || e.getStatus() == EnrollmentStatus.PENDING)
                 .map(e -> e.getCourse().getId())
                 .toList();
@@ -109,15 +111,24 @@ public class StudentCourseController {
         Course course = courseService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Course not found"));
         
-        Optional<Enrollment> enrollment = enrollmentService.findByStudentId(student.getId()).stream()
+        Optional<Enrollment> enrollment = enrollmentService.findByStudentIdWithCourse(student.getId()).stream()
                 .filter(e -> e.getCourse().getId().equals(id))
                 .findFirst();
         
         long quizCount = quizService.countByCourseId(id);
         
+        // Add isEnrolled flag for template
+        boolean isEnrolled = enrollment.isPresent() && 
+                             enrollment.get().getStatus() == EnrollmentStatus.ACTIVE;
+        
+        // Add available quizzes for enrolled students (with questions eagerly loaded)
+        var availableQuizzes = isEnrolled ? quizService.findByCourseIdWithQuestions(id) : List.of();
+        
         model.addAttribute("course", course);
         model.addAttribute("enrollment", enrollment.orElse(null));
         model.addAttribute("quizCount", quizCount);
+        model.addAttribute("isEnrolled", isEnrolled);
+        model.addAttribute("availableQuizzes", availableQuizzes);
         
         return "student/courses/view";
     }
@@ -135,8 +146,8 @@ public class StudentCourseController {
         Course course = courseService.findById(id)
                 .orElseThrow(() -> new IllegalArgumentException("Course not found"));
         
-        // Check if already enrolled
-        boolean alreadyEnrolled = enrollmentService.findByStudentId(student.getId()).stream()
+        // Check if already enrolled (use eager-loading to avoid LazyInitializationException)
+        boolean alreadyEnrolled = enrollmentService.findByStudentIdWithCourse(student.getId()).stream()
                 .anyMatch(e -> e.getCourse().getId().equals(id) && 
                          (e.getStatus() == EnrollmentStatus.ACTIVE || e.getStatus() == EnrollmentStatus.PENDING));
         
@@ -159,13 +170,14 @@ public class StudentCourseController {
      * Unenroll from a course.
      */
     @PostMapping("/{id}/unenroll")
+    @Transactional
     public String unenrollFromCourse(@PathVariable Long id,
                                      @AuthenticationPrincipal UserDetails userDetails,
                                      RedirectAttributes redirectAttributes) {
         User student = userService.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new IllegalStateException("User not found"));
         
-        Optional<Enrollment> enrollment = enrollmentService.findByStudentId(student.getId()).stream()
+        Optional<Enrollment> enrollment = enrollmentService.findByStudentIdWithCourse(student.getId()).stream()
                 .filter(e -> e.getCourse().getId().equals(id) && e.getStatus() == EnrollmentStatus.ACTIVE)
                 .findFirst();
         

@@ -1,11 +1,11 @@
 <!DOCTYPE html>
 <html xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{layout/main :: html(content=~{::main}, pageTitle=${pageTitle})}">
+      th:replace="~{layout/main :: html(content=~{::main}, pageTitle=${user.id != null ? 'Edit User' : 'Create User'})}">
 <main th:fragment="main">
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>
-            <i th:class="${isEdit} ? 'bi bi-pencil me-2' : 'bi bi-person-plus me-2'"></i>
-            <span th:text="${isEdit} ? 'Edit User' : 'Create User'"></span>
+            <i th:class="${user.id != null} ? 'bi bi-pencil me-2' : 'bi bi-person-plus me-2'"></i>
+            <span th:text="${user.id != null} ? 'Edit User' : 'Create User'"></span>
         </h2>
         <a th:href="@{/admin/users}" class="btn btn-outline-secondary">
             <i class="bi bi-arrow-left me-1"></i>Back to List
@@ -14,45 +14,33 @@
 
     <div class="card">
         <div class="card-body">
-            <form th:action="${isEdit} ? @{/admin/users/{id}/edit(id=${userId})} : @{/admin/users/new}" 
-                  method="post" th:object="${userForm}">
+            <form th:action="${user.id != null} ? @{/admin/users/{id}(id=${user.id})} : @{/admin/users}" 
+                  method="post" th:object="${user}">
                 
                 <div class="row">
-                    <div class="col-md-6 mb-3" th:unless="${isEdit}">
-                        <label for="username" class="form-label">Username <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" id="username" th:field="*{username}" 
-                               th:classappend="${#fields.hasErrors('username')} ? 'is-invalid'" required>
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('username')}" th:errors="*{username}"></div>
-                        <div class="form-text">Unique identifier for login (3-50 characters)</div>
-                    </div>
-
-                    <div th:if="${isEdit}" class="col-md-6 mb-3">
-                        <label class="form-label">Username</label>
-                        <input type="text" class="form-control" th:value="${user.username}" disabled>
-                        <div class="form-text">Username cannot be changed</div>
+                    <div class="col-md-6 mb-3">
+                        <label for="firstName" class="form-label">First Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="firstName" th:field="*{firstName}" required>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
-                        <input type="email" class="form-control" id="email" th:field="*{email}"
-                               th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'" required>
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></div>
+                        <label for="lastName" class="form-label">Last Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="lastName" th:field="*{lastName}" required>
                     </div>
                 </div>
 
                 <div class="row">
                     <div class="col-md-6 mb-3">
-                        <label for="firstName" class="form-label">First Name <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" id="firstName" th:field="*{firstName}"
-                               th:classappend="${#fields.hasErrors('firstName')} ? 'is-invalid'" required>
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('firstName')}" th:errors="*{firstName}"></div>
+                        <label for="email" class="form-label">Email <span class="text-danger">*</span></label>
+                        <input type="email" class="form-control" id="email" th:field="*{email}" required>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label for="lastName" class="form-label">Last Name <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" id="lastName" th:field="*{lastName}"
-                               th:classappend="${#fields.hasErrors('lastName')} ? 'is-invalid'" required>
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('lastName')}" th:errors="*{lastName}"></div>
+                        <label for="role" class="form-label">Role <span class="text-danger">*</span></label>
+                        <select class="form-select" id="role" name="role" required>
+                            <option value="STUDENT">Student</option>
+                            <option value="ADMIN">Administrator</option>
+                        </select>
                     </div>
                 </div>
 
@@ -60,28 +48,20 @@
                     <div class="col-md-6 mb-3">
                         <label for="password" class="form-label">
                             Password 
-                            <span th:unless="${isEdit}" class="text-danger">*</span>
-                            <span th:if="${isEdit}" class="text-muted">(leave blank to keep current)</span>
+                            <span th:unless="${user.id != null}" class="text-danger">*</span>
+                            <span th:if="${user.id != null}" class="text-muted">(leave blank to keep current)</span>
                         </label>
-                        <input type="password" class="form-control" id="password" th:field="*{password}"
-                               th:classappend="${#fields.hasErrors('password')} ? 'is-invalid'"
-                               th:required="${!isEdit}">
-                        <div class="invalid-feedback" th:if="${#fields.hasErrors('password')}" th:errors="*{password}"></div>
+                        <input type="password" class="form-control" id="password" name="newPassword"
+                               th:required="${user.id == null}">
                         <div class="form-text">Minimum 6 characters</div>
                     </div>
 
-                    <div class="col-md-6 mb-3">
-                        <label for="role" class="form-label">Role <span class="text-danger">*</span></label>
-                        <select class="form-select" id="role" th:field="*{role}" required>
-                            <option th:each="r : ${roles}" th:value="${r}" th:text="${r.displayName}"></option>
-                        </select>
-                    </div>
-                </div>
-
-                <div th:if="${isEdit}" class="mb-3">
-                    <div class="form-check">
-                        <input class="form-check-input" type="checkbox" id="enabled" th:field="*{enabled}">
-                        <label class="form-check-label" for="enabled">Account Enabled</label>
+                    <div th:if="${user.id != null}" class="col-md-6 mb-3">
+                        <label class="form-label">Status</label>
+                        <div class="form-check mt-2">
+                            <input class="form-check-input" type="checkbox" id="enabled" th:field="*{enabled}">
+                            <label class="form-check-label" for="enabled">Account Enabled</label>
+                        </div>
                     </div>
                 </div>
 
@@ -90,8 +70,8 @@
                 <div class="d-flex justify-content-end gap-2">
                     <a th:href="@{/admin/users}" class="btn btn-outline-secondary">Cancel</a>
                     <button type="submit" class="btn btn-primary">
-                        <i th:class="${isEdit} ? 'bi bi-check-lg me-1' : 'bi bi-plus-lg me-1'"></i>
-                        <span th:text="${isEdit} ? 'Update User' : 'Create User'"></span>
+                        <i th:class="${user.id != null} ? 'bi bi-check-lg me-1' : 'bi bi-plus-lg me-1'"></i>
+                        <span th:text="${user.id != null} ? 'Update User' : 'Create User'"></span>
                     </button>
                 </div>
             </form>

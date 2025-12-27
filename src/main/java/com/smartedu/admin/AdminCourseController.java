@@ -2,10 +2,12 @@ package com.smartedu.admin;
 
 import com.smartedu.course.Course;
 import com.smartedu.course.CourseService;
+import com.smartedu.course.DocumentParserService;
 import com.smartedu.enrollment.EnrollmentService;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.List;
@@ -16,10 +18,14 @@ public class AdminCourseController {
     
     private final CourseService courseService;
     private final EnrollmentService enrollmentService;
+    private final DocumentParserService documentParserService;
     
-    public AdminCourseController(CourseService courseService, EnrollmentService enrollmentService) {
+    public AdminCourseController(CourseService courseService, 
+                                 EnrollmentService enrollmentService,
+                                 DocumentParserService documentParserService) {
         this.courseService = courseService;
         this.enrollmentService = enrollmentService;
+        this.documentParserService = documentParserService;
     }
     
     @GetMapping
@@ -113,5 +119,44 @@ public class AdminCourseController {
         courseService.delete(id);
         redirectAttributes.addFlashAttribute("successMessage", "Course deleted successfully");
         return "redirect:/admin/courses";
+    }
+    
+    @PostMapping("/{id}/content/upload")
+    public String uploadContentFile(@PathVariable Long id,
+                                    @RequestParam("file") MultipartFile file,
+                                    RedirectAttributes redirectAttributes) {
+        try {
+            // Validate file
+            documentParserService.validateFile(file);
+            
+            // Parse the document
+            String extractedContent = documentParserService.parseDocument(file);
+            
+            // Get the course and append the content
+            Course course = courseService.findById(id)
+                    .orElseThrow(() -> new IllegalArgumentException("Course not found: " + id));
+            
+            String existingContent = course.getContent();
+            String newContent;
+            
+            if (existingContent == null || existingContent.trim().isEmpty()) {
+                newContent = extractedContent.trim();
+            } else {
+                newContent = existingContent + "\n\n" + extractedContent.trim();
+            }
+            
+            courseService.updateContent(id, newContent);
+            
+            redirectAttributes.addFlashAttribute("successMessage", 
+                "Content from '" + file.getOriginalFilename() + "' has been extracted and appended successfully!");
+            
+        } catch (IllegalArgumentException e) {
+            redirectAttributes.addFlashAttribute("errorMessage", e.getMessage());
+        } catch (Exception e) {
+            redirectAttributes.addFlashAttribute("errorMessage", 
+                "Failed to process file: " + e.getMessage());
+        }
+        
+        return "redirect:/admin/courses/" + id + "/content";
     }
 }

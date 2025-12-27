@@ -34,7 +34,10 @@
             <div class="card text-center h-100 border-success">
                 <div class="card-body">
                     <i class="bi bi-percent text-success fs-1"></i>
-                    <h2 class="mt-2 mb-0" th:text="${averageScore != null} ? ${#numbers.formatDecimal(averageScore, 0, 0)} + '%' : 'N/A'">0%</h2>
+                    <h2 class="mt-2 mb-0">
+                        <span th:if="${averageScore != null}" th:text="|${#numbers.formatDecimal(averageScore, 0, 0)}%|">0%</span>
+                        <span th:unless="${averageScore != null}">N/A</span>
+                    </h2>
                     <p class="text-muted mb-0">Average Score</p>
                 </div>
             </div>
@@ -43,7 +46,10 @@
             <div class="card text-center h-100 border-warning">
                 <div class="card-body">
                     <i class="bi bi-trophy text-warning fs-1"></i>
-                    <h2 class="mt-2 mb-0" th:text="${passRate != null} ? ${#numbers.formatDecimal(passRate, 0, 0)} + '%' : 'N/A'">0%</h2>
+                    <h2 class="mt-2 mb-0">
+                        <span th:if="${passRate != null}" th:text="|${#numbers.formatDecimal(passRate, 0, 0)}%|">0%</span>
+                        <span th:unless="${passRate != null}">N/A</span>
+                    </h2>
                     <p class="text-muted mb-0">Pass Rate</p>
                 </div>
             </div>
@@ -73,36 +79,39 @@
                 <div class="col-md-4">
                     <div class="d-flex align-items-center mb-2">
                         <span class="badge bg-success me-2">EASY</span>
-                        <span class="text-muted small" th:text="${easyStats?.attempts} + ' attempts'">0 attempts</span>
+                        <span class="text-muted small" th:text="|${easyStats?.attempts} attempts|">0 attempts</span>
                     </div>
                     <div class="progress" style="height: 25px;">
                         <div class="progress-bar bg-success" role="progressbar" 
-                             th:style="'width: ' + (${easyStats?.averageScore} ?: 0) + '%'"
-                             th:text="${easyStats?.averageScore != null} ? ${#numbers.formatDecimal(easyStats.averageScore, 0, 0)} + '%' : 'N/A'">
+                             th:style="'width: ' + (${easyStats?.averageScore} ?: 0) + '%'">
+                             <span th:if="${easyStats?.averageScore != null}" th:text="|${#numbers.formatDecimal(easyStats.averageScore, 0, 0)}%|"></span>
+                             <span th:unless="${easyStats?.averageScore != null}">N/A</span>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="d-flex align-items-center mb-2">
                         <span class="badge bg-warning text-dark me-2">MEDIUM</span>
-                        <span class="text-muted small" th:text="${mediumStats?.attempts} + ' attempts'">0 attempts</span>
+                        <span class="text-muted small" th:text="|${mediumStats?.attempts} attempts|">0 attempts</span>
                     </div>
                     <div class="progress" style="height: 25px;">
                         <div class="progress-bar bg-warning" role="progressbar" 
-                             th:style="'width: ' + (${mediumStats?.averageScore} ?: 0) + '%'"
-                             th:text="${mediumStats?.averageScore != null} ? ${#numbers.formatDecimal(mediumStats.averageScore, 0, 0)} + '%' : 'N/A'">
+                             th:style="'width: ' + (${mediumStats?.averageScore} ?: 0) + '%'">
+                             <span th:if="${mediumStats?.averageScore != null}" th:text="|${#numbers.formatDecimal(mediumStats.averageScore, 0, 0)}%|"></span>
+                             <span th:unless="${mediumStats?.averageScore != null}">N/A</span>
                         </div>
                     </div>
                 </div>
                 <div class="col-md-4">
                     <div class="d-flex align-items-center mb-2">
                         <span class="badge bg-danger me-2">HARD</span>
-                        <span class="text-muted small" th:text="${hardStats?.attempts} + ' attempts'">0 attempts</span>
+                        <span class="text-muted small" th:text="|${hardStats?.attempts} attempts|">0 attempts</span>
                     </div>
                     <div class="progress" style="height: 25px;">
                         <div class="progress-bar bg-danger" role="progressbar" 
-                             th:style="'width: ' + (${hardStats?.averageScore} ?: 0) + '%'"
-                             th:text="${hardStats?.averageScore != null} ? ${#numbers.formatDecimal(hardStats.averageScore, 0, 0)} + '%' : 'N/A'">
+                             th:style="'width: ' + (${hardStats?.averageScore} ?: 0) + '%'">
+                             <span th:if="${hardStats?.averageScore != null}" th:text="|${#numbers.formatDecimal(hardStats.averageScore, 0, 0)}%|"></span>
+                             <span th:unless="${hardStats?.averageScore != null}">N/A</span>
                         </div>
                     </div>
                 </div>
@@ -161,9 +170,9 @@
                                       th:text="${attempt.difficulty}"></span>
                             </td>
                             <td>
-                                <span th:text="${attempt.score} + '/' + ${attempt.maxScore}"></span>
+                                <span th:text="|${attempt.score}/${attempt.maxScore}|"></span>
                                 <small class="text-muted ms-1" 
-                                       th:text="'(' + ${#numbers.formatDecimal(attempt.score * 100.0 / attempt.maxScore, 0, 0)} + '%)'"></small>
+                                       th:text="|(${#numbers.formatDecimal(attempt.score * 100.0 / attempt.maxScore, 0, 0)}%)|"></small>
                             </td>
                             <td>
                                 <span th:if="${attempt.score >= attempt.quiz.passingScore}" class="badge bg-success">

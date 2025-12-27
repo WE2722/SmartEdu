@@ -29,10 +29,24 @@ public class QuizAttemptService {
     }
     
     /**
+     * Find attempt by ID with quiz, questions, and course eagerly loaded.
+     */
+    public Optional<QuizAttempt> findByIdWithQuizAndQuestions(Long id) {
+        return quizAttemptRepository.findByIdWithQuizAndQuestions(id);
+    }
+    
+    /**
      * Find all attempts by student.
      */
     public List<QuizAttempt> findByStudentId(Long studentId) {
         return quizAttemptRepository.findByStudentIdOrderByStartedAtDesc(studentId);
+    }
+    
+    /**
+     * Find all attempts by student with quiz and course eagerly loaded.
+     */
+    public List<QuizAttempt> findByStudentIdWithQuizAndCourse(Long studentId) {
+        return quizAttemptRepository.findByStudentIdWithQuizAndCourse(studentId);
     }
     
     /**
@@ -87,6 +101,13 @@ public class QuizAttemptService {
     }
     
     /**
+     * Count attempts by quiz.
+     */
+    public long countByQuizId(Long quizId) {
+        return quizAttemptRepository.countByQuizId(quizId);
+    }
+    
+    /**
      * Count attempts by course.
      */
     public long countByCourseId(Long courseId) {
@@ -112,12 +133,26 @@ public class QuizAttemptService {
      * Complete a quiz attempt with the given score.
      */
     @Transactional
-    public QuizAttempt completeAttempt(Long attemptId, int score) {
+    public QuizAttempt completeAttempt(Long attemptId, int score, int maxScore, int passingScore) {
         QuizAttempt attempt = quizAttemptRepository.findById(attemptId)
                 .orElseThrow(() -> new IllegalArgumentException("Attempt not found: " + attemptId));
         
         attempt.setScore(score);
+        attempt.setMaxScore(maxScore);
         attempt.setCompletedAt(LocalDateTime.now());
+        attempt.setSubmittedAt(LocalDateTime.now());
+        
+        // Calculate percentage
+        double percentage = maxScore > 0 ? (score * 100.0) / maxScore : 0;
+        attempt.setPercentage(percentage);
+        
+        // Determine if passed
+        boolean passed = score >= passingScore;
+        attempt.setPassed(passed);
+        
+        // Update status
+        attempt.setStatus(AttemptStatus.COMPLETED);
+        
         return quizAttemptRepository.save(attempt);
     }
     
